@@ -33,13 +33,6 @@ RANDOM_STATE = 42
 TEST_SIZE = 0.2
 MIN_SAMPLES_PER_CLASS = 50          # labels with fewer notes are not used as medical_specialty
 
-# These labels describe a document type, not a medical specialty
-DOC_LABELS = ['SOAP / Chart / Progress Notes', 'Discharge Summary', 'Consult - History and Phy.',
-                'Office Notes', 'Letters', 'IME-QME-Work Comp etc.', 'Emergency Room Reports']
-
-# Broad catch-all labels: only used when a note has no more specific label
-GENERIC = ['Surgery', 'General Medicine']
-
 KEEP_COLUMNS = ['sample_name', 'instruction', 'task_output', 'transcription', 'description',
                 'medical_specialty', 'keywords', 'derived_keywords', 'transcription_length', 'normalized_length',
                 'complexity_score']
