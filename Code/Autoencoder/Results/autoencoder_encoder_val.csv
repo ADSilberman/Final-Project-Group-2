@@ -1,0 +1,13 @@
+model,latent,dropout,C,epochs,val_f1_macro
+Encoder (text),32,0.2,,23,0.7286226194014062
+Encoder (text),32,0.5,,24,0.7622669910615236
+Encoder (text),64,0.2,,23,0.7088241904805598
+Encoder (text),64,0.5,,77,0.7514042271759076
+Encoder (text + topology windows),32,0.2,,16,0.7437994382196885
+Encoder (text + topology windows),32,0.5,,44,0.7579290067166617
+Encoder (text + topology windows),64,0.2,,39,0.7321809198086451
+Encoder (text + topology windows),64,0.5,,24,0.7349332220884448
+Encoder (text + topology words),32,0.2,,11,0.741391560136576
+Encoder (text + topology words),32,0.5,,16,0.7566179609892725
+Encoder (text + topology words),64,0.2,,24,0.7391349956004127
+Encoder (text + topology words),64,0.5,,51,0.7437030459122786

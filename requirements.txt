@@ -15,3 +15,8 @@ spacy>=3.5            # only spacy.blank('en') is used, so no model download is 
 # Generation metrics (Evaluate.evaluate_generation; downloads NLTK wordnet on first run)
 nltk>=3.8             # meteor_score needs pre-tokenized input (3.6.6+)
 rouge-score>=0.1.2
+
+# Autoencoder with persistent-homology features
+torch>=2.0
+gudhi>=3.13           # Rips persistence + gudhi.representations; the version we tested
+matplotlib>=3.7       # persistence diagrams and other report figures

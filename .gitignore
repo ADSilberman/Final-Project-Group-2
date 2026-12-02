@@ -227,3 +227,6 @@ FinalProject_NLP.pdf
 
 # Data
 Code/Data/
+
+# Cached persistent-homology features (rebuilt automatically)
+Code/Autoencoder/cache_topo/
