@@ -21,7 +21,7 @@ from LinearModels import LinearClassifier, Standardizer
 
 '''
 Step 3: autoencoder over TF-IDF + persistent-homology (topology) features, for specialty classification.
-Run:  python TopoAutoencoder.py                    (all experiment groups, about 35 minutes on a laptop GPU)
+Run:  python TopoAutoencoder.py                    (all experiment groups, about 80 minutes on an A10G GPU)
       python TopoAutoencoder.py --group capacity   (one group: main, capacity or encoder)
       python TopoAutoencoder.py --quick            (smoke test: 1 setting, 1 seed, 5 epochs, writes nothing)
 
@@ -30,7 +30,9 @@ Run:  python TopoAutoencoder.py                    (all experiment groups, about
   topology (277, optional) -> 64 -> 32 -+               +-> softmax over 21 specialties
 
 Denoising: dropout on the TF-IDF input, and the whole topology input is zeroed for a random 20% of notes in
-each batch, so the model cannot lean on one input alone. Reconstruction losses: TF-IDF as a multinomial
+each batch, so the model cannot lean on one input alone. Other regularization: dropout after the first text
+encoder layer, L2 weight decay (Adam) and an L1 penalty on the latent code z (mean over notes of sum |z|,
+which pushes z towards sparse codes), plus early stopping. Reconstruction losses: TF-IDF as a multinomial
 (cross-entropy between the note's TF-IDF weights, rescaled to sum to 1, and a softmax over the vocabulary);
 topology as MSE on standardized features, weighted by lambda_topo.
 
@@ -45,9 +47,11 @@ Experiment groups (text-only vs text + topology isolates what topology adds):
             does topology hurt the unsupervised AE because reconstructing it takes up the latent code?
   encoder   encoder-only on the same three inputs: does topology help without any reconstruction?
 
-Model selection: a stratified 15% validation split of the training notes chooses latent size and dropout
-(and the LogReg C), with early stopping (unsup: validation reconstruction loss; joint / encoder: validation
-macro-F1). The chosen setting is retrained on all training notes for the early-stopped number of epochs, 5 seeds.
+Model selection: a stratified 15% validation split of the training notes chooses the setting in two stages:
+first latent size and dropout (GRID, with the weakest regularization), then weight decay and the L1 penalty on z
+(REG_GRID) for the best of those; the LogReg C is chosen with each. Every run uses early stopping (unsup:
+validation reconstruction loss; joint / encoder: validation macro-F1). The chosen setting is retrained on all
+training notes for the early-stopped number of epochs, 5 seeds.
 Test: per-seed scores go to Results/autoencoder_<group>_test.csv (mean +- std printed); the 5-seed ensemble
 (averaged class probabilities) is scored with Evaluate.py, which adds one row per model to ../Results/results.csv.
 The TF-IDF vocabulary and topology scaling are fit on all training notes (unsupervised, no labels).
@@ -59,10 +63,11 @@ VOCAB = 20000                     # TF-IDF word 1-2 grams
 HIDDEN, TEXT_DIM = 512, 128       # text encoder / decoder widths
 TOPO_HIDDEN, TOPO_DIM = 64, 32    # topology encoder / decoder widths
 GRID = [{'latent': l, 'dropout': d} for l in (32, 64) for d in (0.2, 0.5)]
+REG_GRID = [{'weight_decay': wd, 'l1_z': l1} for wd in (1e-5, 1e-4, 1e-3) for l1 in (0.0, 1e-3, 1e-2)]  # [0]: stage 1
 LOGREG_C = [0.1, 1, 10]
 TOPO_DROP = 0.2                   # share of notes whose topology input is zeroed in each batch
 LAMBDA_CLS = 1.0
-LR, WEIGHT_DECAY, BATCH = 1e-3, 1e-5, 64
+LR, BATCH = 1e-3, 64
 MAX_EPOCHS, PATIENCE = 300, 20
 VAL_SIZE = 0.15
 N_SEEDS = 5
@@ -159,15 +164,16 @@ def validate(model, mode, lambda_topo, xt, xp, y):
     return row
 
 
-def train_model(mode, lambda_topo, latent, dropout, seed, xt, xp, y, n_classes, val=None, epochs=None):
-    '''Train one model. With val=(xt, xp, y): early stopping, returns the best epoch's weights.
-    Without val: trains exactly `epochs` epochs (final runs on all training notes).'''
+def train_model(mode, lambda_topo, cfg, seed, xt, xp, y, n_classes, val=None, epochs=None):
+    '''Train one model with setting cfg (latent, dropout, weight_decay, l1_z). With val=(xt, xp, y): early
+    stopping, returns the best epoch's weights. Without val: trains exactly `epochs` epochs (final runs).'''
     if mode == 'encoder':                     # no reconstruction, so unlabelled notes have nothing to teach
         keep = y >= 0
         xt, xp, y = xt[keep], None if xp is None else xp[keep], y[keep]
     torch.manual_seed(seed)
-    model = TopoAutoencoder(xt.shape[1], 0 if xp is None else xp.shape[1], n_classes, latent, dropout).to(DEVICE)
-    opt = torch.optim.Adam(model.parameters(), lr=LR, weight_decay=WEIGHT_DECAY)
+    model = TopoAutoencoder(xt.shape[1], 0 if xp is None else xp.shape[1], n_classes,
+                            cfg['latent'], cfg['dropout']).to(DEVICE)
+    opt = torch.optim.Adam(model.parameters(), lr=LR, weight_decay=cfg['weight_decay'])
     gen = torch.Generator().manual_seed(seed)
     best_score, best_state, best_epoch, history, waited = None, None, epochs, [], 0
 
@@ -177,11 +183,13 @@ def train_model(mode, lambda_topo, latent, dropout, seed, xt, xp, y, n_classes, 
         for start in range(0, len(order), BATCH):
             b = order[start:start + BATCH]
             xp_b = None if xp is None else xp[b]
-            _, text_out, topo_out, logits = model(xt[b], xp_b)
+            z, text_out, topo_out, logits = model(xt[b], xp_b)
             loss = 0.0 if mode == 'encoder' else recon_loss(text_out, topo_out, xt[b], xp_b, lambda_topo)
             lab = y[b] >= 0
             if mode != 'unsup' and lab.any():
                 loss = loss + LAMBDA_CLS * F.cross_entropy(logits[lab], y[b][lab])
+            if cfg['l1_z'] > 0:
+                loss = loss + cfg['l1_z'] * z.abs().sum(dim=1).mean()
             opt.zero_grad()
             loss.backward()
             opt.step()
@@ -230,14 +238,19 @@ def variant_name(mode, topo, lambda_topo):
 
 # ------------------------Experiment------------------------------------
 def select(mode, topo, lambda_topo, tr, va, xt, xp, y, n_classes, curves):
-    '''Try every GRID setting on the validation split; return the best one (with epochs and C).'''
+    '''Choose the setting on the validation split in two stages: every GRID setting with REG_GRID[0], then the
+    rest of REG_GRID with the best latent size and dropout. Returns all rows and the best one (with epochs, C).'''
     rows = []
     y_np = y.cpu().numpy()
-    for cfg in GRID:
+    xp_tr, xp_va = (None, None) if xp is None else (xp[tr], xp[va])
+
+    def best_row():
+        return max(rows, key=lambda r: r['val_f1_macro'])
+
+    def run(cfg):
         t, n_before = time.perf_counter(), len(rows)
-        xp_tr, xp_va = (None, None) if xp is None else (xp[tr], xp[va])
-        model, best_epoch, hist = train_model(mode, lambda_topo, cfg['latent'], cfg['dropout'], RANDOM_STATE,
-                                              xt[tr], xp_tr, y[tr], n_classes, val=(xt[va], xp_va, y[va]))
+        model, best_epoch, hist = train_model(mode, lambda_topo, cfg, RANDOM_STATE, xt[tr], xp_tr, y[tr],
+                                              n_classes, val=(xt[va], xp_va, y[va]))
         for h in hist:
             curves.append({'model': variant_name(mode, topo, lambda_topo), **cfg, **h})
         if mode == 'unsup':
@@ -252,7 +265,13 @@ def select(mode, topo, lambda_topo, tr, va, xt, xp, y, n_classes, curves):
             rows.append({**cfg, 'C': None, 'epochs': best_epoch, 'val_f1_macro': hist[best_epoch - 1]['val_f1_macro']})
         print(f'  {cfg}: best epoch {best_epoch}, val macro-F1 '
               f'{max(r["val_f1_macro"] for r in rows[n_before:]):.3f} ({time.perf_counter() - t:.0f}s)')
-    return rows, max(rows, key=lambda r: r['val_f1_macro'])
+
+    for cfg in GRID:                                          # stage 1: latent size and dropout
+        run({**cfg, **REG_GRID[0]})
+    size = {k: best_row()[k] for k in ('latent', 'dropout')}
+    for reg in REG_GRID[1:]:                                  # stage 2: weight decay and L1 on z
+        run({**size, **reg})
+    return rows, best_row()
 
 
 def final_runs(mode, lambda_topo, cfg, xt, xp, y, xt_te, xp_te, n_classes):
@@ -261,8 +280,8 @@ def final_runs(mode, lambda_topo, cfg, xt, xp, y, xt_te, xp_te, n_classes):
     lab = y_np >= 0
     probas = []
     for seed in range(N_SEEDS):
-        model, _, _ = train_model(mode, lambda_topo, cfg['latent'], cfg['dropout'], RANDOM_STATE + seed, xt, xp, y,
-                                  n_classes, epochs=cfg['epochs'])
+        model, _, _ = train_model(mode, lambda_topo, cfg, RANDOM_STATE + seed, xt, xp, y, n_classes,
+                                  epochs=cfg['epochs'])
         if mode == 'unsup':
             z = encode(model, xt[lab], None if xp is None else xp[lab])
             clf = logreg(cfg['C']).fit(z, y_np[lab])
@@ -273,9 +292,9 @@ def final_runs(mode, lambda_topo, cfg, xt, xp, y, xt_te, xp_te, n_classes):
 
 
 def main(groups, quick=False):
-    global GRID, N_SEEDS, MAX_EPOCHS
-    if quick:
-        GRID, N_SEEDS, MAX_EPOCHS = GRID[:1], 1, 5
+    global GRID, REG_GRID, N_SEEDS, MAX_EPOCHS
+    if quick:                                     # the strongest regularization exercises the stage-2 path
+        GRID, REG_GRID, N_SEEDS, MAX_EPOCHS = GRID[:1], [REG_GRID[0], REG_GRID[-1]], 1, 5
     print(f'device: {DEVICE}')
     texts, labels, texts_te, labels_te = read_data()
     classes = np.array(sorted(labels.dropna().unique()))

@@ -1,49 +1,145 @@
-model,latent,dropout,C,epochs,val_f1_macro
-AE (text) + LogReg,32,0.2,0.1,32,0.4124313256474068
-AE (text) + LogReg,32,0.2,1.0,32,0.487604244623028
-AE (text) + LogReg,32,0.2,10.0,32,0.580557729415185
-AE (text) + LogReg,32,0.5,0.1,34,0.3720002992735648
-AE (text) + LogReg,32,0.5,1.0,34,0.5309685120943215
-AE (text) + LogReg,32,0.5,10.0,34,0.5776117890224952
-AE (text) + LogReg,64,0.2,0.1,32,0.4705352802110696
-AE (text) + LogReg,64,0.2,1.0,32,0.5402802335952357
-AE (text) + LogReg,64,0.2,10.0,32,0.6291772162205685
-AE (text) + LogReg,64,0.5,0.1,45,0.44972487317090826
-AE (text) + LogReg,64,0.5,1.0,45,0.5062579674046737
-AE (text) + LogReg,64,0.5,10.0,45,0.5546564222209727
-AE (text + topology windows) + LogReg,32,0.2,0.1,18,0.40339605206952145
-AE (text + topology windows) + LogReg,32,0.2,1.0,18,0.5179299782983121
-AE (text + topology windows) + LogReg,32,0.2,10.0,18,0.5681089042763743
-AE (text + topology windows) + LogReg,32,0.5,0.1,18,0.35344221715005936
-AE (text + topology windows) + LogReg,32,0.5,1.0,18,0.426110689645522
-AE (text + topology windows) + LogReg,32,0.5,10.0,18,0.4610262413455773
-AE (text + topology windows) + LogReg,64,0.2,0.1,18,0.3897174828014669
-AE (text + topology windows) + LogReg,64,0.2,1.0,18,0.42758049821122796
-AE (text + topology windows) + LogReg,64,0.2,10.0,18,0.49532056138511793
-AE (text + topology windows) + LogReg,64,0.5,0.1,21,0.4017969316905399
-AE (text + topology windows) + LogReg,64,0.5,1.0,21,0.4383750593861181
-AE (text + topology windows) + LogReg,64,0.5,10.0,21,0.4817057631025164
-AE (text + topology words) + LogReg,32,0.2,0.1,14,0.40036856554696876
-AE (text + topology words) + LogReg,32,0.2,1.0,14,0.45914438368049804
-AE (text + topology words) + LogReg,32,0.2,10.0,14,0.5048467714149159
-AE (text + topology words) + LogReg,32,0.5,0.1,18,0.39529461680292044
-AE (text + topology words) + LogReg,32,0.5,1.0,18,0.41420058899852513
-AE (text + topology words) + LogReg,32,0.5,10.0,18,0.4675092213653289
-AE (text + topology words) + LogReg,64,0.2,0.1,17,0.47604028158310024
-AE (text + topology words) + LogReg,64,0.2,1.0,17,0.4680257797194917
-AE (text + topology words) + LogReg,64,0.2,10.0,17,0.48552958543978086
-AE (text + topology words) + LogReg,64,0.5,0.1,14,0.3696272942427336
-AE (text + topology words) + LogReg,64,0.5,1.0,14,0.4208699036702087
-AE (text + topology words) + LogReg,64,0.5,10.0,14,0.45658134572474507
-Joint AE (text),32,0.2,,32,0.7333667171307823
-Joint AE (text),32,0.5,,31,0.7504337445881296
-Joint AE (text),64,0.2,,35,0.7379829844541779
-Joint AE (text),64,0.5,,52,0.7516721970968949
-Joint AE (text + topology windows),32,0.2,,23,0.7166812098238845
-Joint AE (text + topology windows),32,0.5,,21,0.7379387625659988
-Joint AE (text + topology windows),64,0.2,,25,0.7444930940992075
-Joint AE (text + topology windows),64,0.5,,41,0.7641509354265575
-Joint AE (text + topology words),32,0.2,,31,0.7270927647122949
-Joint AE (text + topology words),32,0.5,,22,0.7329979211992247
-Joint AE (text + topology words),64,0.2,,24,0.7660864087596648
-Joint AE (text + topology words),64,0.5,,40,0.7585889581491125
+model,latent,dropout,weight_decay,l1_z,C,epochs,val_f1_macro
+AE (text) + LogReg,32,0.2,1e-05,0.0,0.1,32,0.4124313256474068
+AE (text) + LogReg,32,0.2,1e-05,0.0,1.0,32,0.487604244623028
+AE (text) + LogReg,32,0.2,1e-05,0.0,10.0,32,0.580557729415185
+AE (text) + LogReg,32,0.5,1e-05,0.0,0.1,34,0.3720002992735648
+AE (text) + LogReg,32,0.5,1e-05,0.0,1.0,34,0.5309685120943215
+AE (text) + LogReg,32,0.5,1e-05,0.0,10.0,34,0.5776117890224952
+AE (text) + LogReg,64,0.2,1e-05,0.0,0.1,32,0.4705352802110696
+AE (text) + LogReg,64,0.2,1e-05,0.0,1.0,32,0.5402802335952357
+AE (text) + LogReg,64,0.2,1e-05,0.0,10.0,32,0.6291772162205685
+AE (text) + LogReg,64,0.5,1e-05,0.0,0.1,45,0.44972487317090826
+AE (text) + LogReg,64,0.5,1e-05,0.0,1.0,45,0.5062579674046737
+AE (text) + LogReg,64,0.5,1e-05,0.0,10.0,45,0.5546564222209727
+AE (text) + LogReg,64,0.2,1e-05,0.001,0.1,32,0.42741534452223545
+AE (text) + LogReg,64,0.2,1e-05,0.001,1.0,32,0.5431162444616101
+AE (text) + LogReg,64,0.2,1e-05,0.001,10.0,32,0.5641208725574552
+AE (text) + LogReg,64,0.2,1e-05,0.01,0.1,69,0.5998075727561345
+AE (text) + LogReg,64,0.2,1e-05,0.01,1.0,69,0.6407013970847252
+AE (text) + LogReg,64,0.2,1e-05,0.01,10.0,69,0.6413906977058921
+AE (text) + LogReg,64,0.2,0.0001,0.0,0.1,36,0.368604855946553
+AE (text) + LogReg,64,0.2,0.0001,0.0,1.0,36,0.4201502656235374
+AE (text) + LogReg,64,0.2,0.0001,0.0,10.0,36,0.46262874187387754
+AE (text) + LogReg,64,0.2,0.0001,0.001,0.1,76,0.4366682627180514
+AE (text) + LogReg,64,0.2,0.0001,0.001,1.0,76,0.4553777493629415
+AE (text) + LogReg,64,0.2,0.0001,0.001,10.0,76,0.5905663899320053
+AE (text) + LogReg,64,0.2,0.0001,0.01,0.1,194,0.5859562280952381
+AE (text) + LogReg,64,0.2,0.0001,0.01,1.0,194,0.6002645006886992
+AE (text) + LogReg,64,0.2,0.0001,0.01,10.0,194,0.6095258817528242
+AE (text) + LogReg,64,0.2,0.001,0.0,0.1,28,0.042723786363936984
+AE (text) + LogReg,64,0.2,0.001,0.0,1.0,28,0.04265374857842709
+AE (text) + LogReg,64,0.2,0.001,0.0,10.0,28,0.04265374857842709
+AE (text) + LogReg,64,0.2,0.001,0.001,0.1,28,0.09014226514226513
+AE (text) + LogReg,64,0.2,0.001,0.001,1.0,28,0.12346406316994551
+AE (text) + LogReg,64,0.2,0.001,0.001,10.0,28,0.20432225451324726
+AE (text) + LogReg,64,0.2,0.001,0.01,0.1,30,0.12519555349642766
+AE (text) + LogReg,64,0.2,0.001,0.01,1.0,30,0.2074625481044499
+AE (text) + LogReg,64,0.2,0.001,0.01,10.0,30,0.3869416085763286
+AE (text + topology windows) + LogReg,32,0.2,1e-05,0.0,0.1,18,0.40339605206952145
+AE (text + topology windows) + LogReg,32,0.2,1e-05,0.0,1.0,18,0.5179299782983121
+AE (text + topology windows) + LogReg,32,0.2,1e-05,0.0,10.0,18,0.5681089042763743
+AE (text + topology windows) + LogReg,32,0.5,1e-05,0.0,0.1,18,0.35344221715005936
+AE (text + topology windows) + LogReg,32,0.5,1e-05,0.0,1.0,18,0.426110689645522
+AE (text + topology windows) + LogReg,32,0.5,1e-05,0.0,10.0,18,0.4610262413455773
+AE (text + topology windows) + LogReg,64,0.2,1e-05,0.0,0.1,18,0.3897174828014669
+AE (text + topology windows) + LogReg,64,0.2,1e-05,0.0,1.0,18,0.42758049821122796
+AE (text + topology windows) + LogReg,64,0.2,1e-05,0.0,10.0,18,0.49532056138511793
+AE (text + topology windows) + LogReg,64,0.5,1e-05,0.0,0.1,21,0.4017969316905399
+AE (text + topology windows) + LogReg,64,0.5,1e-05,0.0,1.0,21,0.4383750593861181
+AE (text + topology windows) + LogReg,64,0.5,1e-05,0.0,10.0,21,0.4817057631025164
+AE (text + topology windows) + LogReg,32,0.2,1e-05,0.001,0.1,18,0.4265819525348738
+AE (text + topology windows) + LogReg,32,0.2,1e-05,0.001,1.0,18,0.5287952001826051
+AE (text + topology windows) + LogReg,32,0.2,1e-05,0.001,10.0,18,0.5333410738625867
+AE (text + topology windows) + LogReg,32,0.2,1e-05,0.01,0.1,33,0.48880852209884285
+AE (text + topology windows) + LogReg,32,0.2,1e-05,0.01,1.0,33,0.5216668060352085
+AE (text + topology windows) + LogReg,32,0.2,1e-05,0.01,10.0,33,0.5337262384776664
+AE (text + topology windows) + LogReg,32,0.2,0.0001,0.0,0.1,25,0.3395658275401922
+AE (text + topology windows) + LogReg,32,0.2,0.0001,0.0,1.0,25,0.41414594793138204
+AE (text + topology windows) + LogReg,32,0.2,0.0001,0.0,10.0,25,0.4555105873767132
+AE (text + topology windows) + LogReg,32,0.2,0.0001,0.001,0.1,27,0.37265191235779466
+AE (text + topology windows) + LogReg,32,0.2,0.0001,0.001,1.0,27,0.4532124259966222
+AE (text + topology windows) + LogReg,32,0.2,0.0001,0.001,10.0,27,0.46182706724996436
+AE (text + topology windows) + LogReg,32,0.2,0.0001,0.01,0.1,54,0.4608510897869771
+AE (text + topology windows) + LogReg,32,0.2,0.0001,0.01,1.0,54,0.49314902904573765
+AE (text + topology windows) + LogReg,32,0.2,0.0001,0.01,10.0,54,0.49928640104623545
+AE (text + topology windows) + LogReg,32,0.2,0.001,0.0,0.1,79,0.19058418662438573
+AE (text + topology windows) + LogReg,32,0.2,0.001,0.0,1.0,79,0.2114799486738873
+AE (text + topology windows) + LogReg,32,0.2,0.001,0.0,10.0,79,0.21067512096861518
+AE (text + topology windows) + LogReg,32,0.2,0.001,0.001,0.1,177,0.31901653423522236
+AE (text + topology windows) + LogReg,32,0.2,0.001,0.001,1.0,177,0.31708700044160637
+AE (text + topology windows) + LogReg,32,0.2,0.001,0.001,10.0,177,0.3383892595179684
+AE (text + topology windows) + LogReg,32,0.2,0.001,0.01,0.1,209,0.2679035166835804
+AE (text + topology windows) + LogReg,32,0.2,0.001,0.01,1.0,209,0.28378078009170277
+AE (text + topology windows) + LogReg,32,0.2,0.001,0.01,10.0,209,0.30062202596490173
+AE (text + topology words) + LogReg,32,0.2,1e-05,0.0,0.1,14,0.4169146387667916
+AE (text + topology words) + LogReg,32,0.2,1e-05,0.0,1.0,14,0.4574510663011497
+AE (text + topology words) + LogReg,32,0.2,1e-05,0.0,10.0,14,0.49529180490034963
+AE (text + topology words) + LogReg,32,0.5,1e-05,0.0,0.1,14,0.37273815230170815
+AE (text + topology words) + LogReg,32,0.5,1e-05,0.0,1.0,14,0.3904418092955619
+AE (text + topology words) + LogReg,32,0.5,1e-05,0.0,10.0,14,0.4477599825188457
+AE (text + topology words) + LogReg,64,0.2,1e-05,0.0,0.1,16,0.4362772494849234
+AE (text + topology words) + LogReg,64,0.2,1e-05,0.0,1.0,16,0.4790193997444767
+AE (text + topology words) + LogReg,64,0.2,1e-05,0.0,10.0,16,0.48800279477682046
+AE (text + topology words) + LogReg,64,0.5,1e-05,0.0,0.1,17,0.4121590056770894
+AE (text + topology words) + LogReg,64,0.5,1e-05,0.0,1.0,17,0.45865111091117283
+AE (text + topology words) + LogReg,64,0.5,1e-05,0.0,10.0,17,0.5191832299657757
+AE (text + topology words) + LogReg,64,0.5,1e-05,0.001,0.1,20,0.4267528442277469
+AE (text + topology words) + LogReg,64,0.5,1e-05,0.001,1.0,20,0.45597352608292624
+AE (text + topology words) + LogReg,64,0.5,1e-05,0.001,10.0,20,0.48203293304102346
+AE (text + topology words) + LogReg,64,0.5,1e-05,0.01,0.1,37,0.4683236857449253
+AE (text + topology words) + LogReg,64,0.5,1e-05,0.01,1.0,37,0.52663988329361
+AE (text + topology words) + LogReg,64,0.5,1e-05,0.01,10.0,37,0.5376128786073721
+AE (text + topology words) + LogReg,64,0.5,0.0001,0.0,0.1,18,0.35530055041024144
+AE (text + topology words) + LogReg,64,0.5,0.0001,0.0,1.0,18,0.3759531212443528
+AE (text + topology words) + LogReg,64,0.5,0.0001,0.0,10.0,18,0.3900166147524583
+AE (text + topology words) + LogReg,64,0.5,0.0001,0.001,0.1,32,0.3826874853518019
+AE (text + topology words) + LogReg,64,0.5,0.0001,0.001,1.0,32,0.4251894096827723
+AE (text + topology words) + LogReg,64,0.5,0.0001,0.001,10.0,32,0.46614521736428166
+AE (text + topology words) + LogReg,64,0.5,0.0001,0.01,0.1,110,0.5129079278670231
+AE (text + topology words) + LogReg,64,0.5,0.0001,0.01,1.0,110,0.536940225047192
+AE (text + topology words) + LogReg,64,0.5,0.0001,0.01,10.0,110,0.5266950607524047
+AE (text + topology words) + LogReg,64,0.5,0.001,0.0,0.1,42,0.21965842217138412
+AE (text + topology words) + LogReg,64,0.5,0.001,0.0,1.0,42,0.24160062573768512
+AE (text + topology words) + LogReg,64,0.5,0.001,0.0,10.0,42,0.2441950470651314
+AE (text + topology words) + LogReg,64,0.5,0.001,0.001,0.1,78,0.2871119364143531
+AE (text + topology words) + LogReg,64,0.5,0.001,0.001,1.0,78,0.31462847109969044
+AE (text + topology words) + LogReg,64,0.5,0.001,0.001,10.0,78,0.3127734182629184
+AE (text + topology words) + LogReg,64,0.5,0.001,0.01,0.1,299,0.39950494475385007
+AE (text + topology words) + LogReg,64,0.5,0.001,0.01,1.0,299,0.4260901458504654
+AE (text + topology words) + LogReg,64,0.5,0.001,0.01,10.0,299,0.4423056014847239
+Joint AE (text),32,0.2,1e-05,0.0,,32,0.7333667171307823
+Joint AE (text),32,0.5,1e-05,0.0,,31,0.7504337445881296
+Joint AE (text),64,0.2,1e-05,0.0,,35,0.7379829844541779
+Joint AE (text),64,0.5,1e-05,0.0,,52,0.7516721970968949
+Joint AE (text),64,0.5,1e-05,0.001,,28,0.7737793829093684
+Joint AE (text),64,0.5,1e-05,0.01,,33,0.7909048985990229
+Joint AE (text),64,0.5,0.0001,0.0,,31,0.7174798343934419
+Joint AE (text),64,0.5,0.0001,0.001,,54,0.7528112205620919
+Joint AE (text),64,0.5,0.0001,0.01,,40,0.7806655342001508
+Joint AE (text),64,0.5,0.001,0.0,,61,0.718196567849273
+Joint AE (text),64,0.5,0.001,0.001,,28,0.7222368683735617
+Joint AE (text),64,0.5,0.001,0.01,,52,0.7497243821613457
+Joint AE (text + topology windows),32,0.2,1e-05,0.0,,23,0.7166812098238845
+Joint AE (text + topology windows),32,0.5,1e-05,0.0,,21,0.7379387625659988
+Joint AE (text + topology windows),64,0.2,1e-05,0.0,,25,0.7444930940992075
+Joint AE (text + topology windows),64,0.5,1e-05,0.0,,41,0.7641509354265575
+Joint AE (text + topology windows),64,0.5,1e-05,0.001,,39,0.7677338812477046
+Joint AE (text + topology windows),64,0.5,1e-05,0.01,,25,0.7867561920088987
+Joint AE (text + topology windows),64,0.5,0.0001,0.0,,30,0.7295082123904911
+Joint AE (text + topology windows),64,0.5,0.0001,0.001,,41,0.7518145637579683
+Joint AE (text + topology windows),64,0.5,0.0001,0.01,,29,0.7922344994822439
+Joint AE (text + topology windows),64,0.5,0.001,0.0,,50,0.7216362074931885
+Joint AE (text + topology windows),64,0.5,0.001,0.001,,32,0.7203678595272033
+Joint AE (text + topology windows),64,0.5,0.001,0.01,,25,0.7200502620942834
+Joint AE (text + topology words),32,0.2,1e-05,0.0,,54,0.7458461883264148
+Joint AE (text + topology words),32,0.5,1e-05,0.0,,19,0.7298351074169322
+Joint AE (text + topology words),64,0.2,1e-05,0.0,,19,0.76232811847662
+Joint AE (text + topology words),64,0.5,1e-05,0.0,,33,0.7633711886586722
+Joint AE (text + topology words),64,0.5,1e-05,0.001,,32,0.7810613241507168
+Joint AE (text + topology words),64,0.5,1e-05,0.01,,37,0.7956691398718211
+Joint AE (text + topology words),64,0.5,0.0001,0.0,,63,0.7664021088742868
+Joint AE (text + topology words),64,0.5,0.0001,0.001,,42,0.7678362822736253
+Joint AE (text + topology words),64,0.5,0.0001,0.01,,31,0.7976552566038794
+Joint AE (text + topology words),64,0.5,0.001,0.0,,61,0.7404917483782499
+Joint AE (text + topology words),64,0.5,0.001,0.001,,26,0.7288846883034658
+Joint AE (text + topology words),64,0.5,0.001,0.01,,71,0.766128618699985

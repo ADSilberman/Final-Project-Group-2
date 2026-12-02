@@ -12,7 +12,7 @@ Run `python DataPrep.py` in `Code/` first, then run each script from this folder
 | `LinearModels.py` | Library (not run directly). PyTorch versions of scikit-learn's LogisticRegression, LinearSVC and StandardScaler. They minimise the same objectives, and on the B0 features they give the same test predictions as ClassicalModel's LinearSVC. |
 | `TopoFeatures.py` | Library (not run directly). Turns each note into a point cloud, computes its persistence diagrams (H0, H1) with GUDHI and turns them into a fixed-length feature vector. Two point clouds: `windows` (overlapping 30-word windows, so a note is a path through topic space) and `words` (the note's 100 highest-TF-IDF words). Features are cached in `cache_topo/`. |
 | `TopoBaselines.py` | Checks whether the topology features carry signal: topology alone, TF-IDF + topology, and a note-length-only control. Settings are chosen by 5-fold CV on the training notes; the test set is scored once. Writes `Results/topo_baselines_cv.csv` and adds test rows to `../Results/results.csv`. |
-| `TopoAutoencoder.py` | Denoising autoencoder (PyTorch) over TF-IDF + topology features. Three modes: unsupervised (reconstruction only, then logistic regression on the latent code), joint (reconstruction + a softmax classifier head) and encoder-only (classifier head, no decoders). Each runs on text only, text + window topology and text + word topology. Three experiment groups: `main` (unsupervised and joint), `capacity` (unsupervised with the topology reconstruction loss down-weighted to 0.1 or switched off) and `encoder`. Settings are chosen on a 15% validation split, then retrained with 5 seeds. Writes `Results/autoencoder_<group>_*.csv` and adds the 5-seed ensembles to `../Results/results.csv`. Run all groups (about 35 minutes on a laptop RTX 4060 GPU) or one with `--group main\|capacity\|encoder`; `--quick` runs a smoke test that writes nothing. |
+| `TopoAutoencoder.py` | Denoising autoencoder (PyTorch) over TF-IDF + topology features. Three modes: unsupervised (reconstruction only, then logistic regression on the latent code), joint (reconstruction + a softmax classifier head) and encoder-only (classifier head, no decoders). Each runs on text only, text + window topology and text + word topology. Three experiment groups: `main` (unsupervised and joint), `capacity` (unsupervised with the topology reconstruction loss down-weighted to 0.1 or switched off) and `encoder`. Regularization: input and hidden dropout, L2 weight decay, an L1 penalty on the latent code and early stopping. Settings are chosen on a 15% validation split in two stages (latent size and dropout, then weight decay and the L1 penalty), then retrained with 5 seeds. Writes `Results/autoencoder_<group>_*.csv` and adds the 5-seed ensembles to `../Results/results.csv`. Run all groups (about 80 minutes on an NVIDIA A10G GPU) or one with `--group main\|capacity\|encoder`; `--quick` runs a smoke test that writes nothing. |
 
 Everything here runs in PyTorch except four pieces: TF-IDF, the train/validation splits, the scores (shared with
 `../Evaluate.py`) and the persistence computation itself (GUDHI). TF-IDF and the splits stay in scikit-learn
@@ -34,36 +34,47 @@ cross-validation (best: 0.773 macro-F1 and κ 0.779, against 0.773 and κ 0.782)
 to use it. The cross-validation scores are in `Results/topo_baselines_cv.csv`.
 
 **The autoencoder experiment failed: topology made the unsupervised autoencoder worse** (`TopoAutoencoder.py`).
-Values are mean ± std over 5 seeds.
+Values are mean ± std over 5 seeds. The last column is the macro-F1 change from adding the regularization
+search, compared with the earlier run that had only dropout, a fixed weight decay of 1e-5 and early stopping.
+The regularization each model was given is described below the table.
 
-| Model | Input | Macro-F1 | Cohen's κ |
-|---|---|---|---|
-| TF-IDF + LinearSVC (reference) | text | 0.775 | 0.782 |
-| Unsupervised AE → LogReg | text | 0.561 ± 0.015 | 0.576 ± 0.012 |
-| | text + window topology | 0.458 ± 0.011 | 0.469 ± 0.013 |
-| | text + word topology | 0.440 ± 0.012 | 0.453 ± 0.012 |
-| Unsupervised AE → LogReg, topology loss ×0.1 | text + window topology | 0.487 ± 0.019 | 0.501 ± 0.024 |
-| | text + word topology | 0.480 ± 0.030 | 0.484 ± 0.028 |
-| Unsupervised AE → LogReg, topology not reconstructed | text + window topology | 0.498 ± 0.011 | 0.504 ± 0.012 |
-| | text + word topology | 0.501 ± 0.021 | 0.505 ± 0.024 |
-| Joint AE (reconstruction + classifier) | text | 0.700 ± 0.013 | 0.704 ± 0.015 |
-| | text + window topology | 0.692 ± 0.019 | 0.701 ± 0.019 |
-| | text + word topology | 0.671 ± 0.016 | 0.678 ± 0.018 |
-| Encoder only (classifier, no decoders) | text | 0.689 ± 0.015 | 0.696 ± 0.014 |
-| | text + window topology | 0.693 ± 0.017 | 0.699 ± 0.014 |
-| | text + word topology | 0.676 ± 0.014 | 0.677 ± 0.014 |
+| Model | Input | Macro-F1 | Cohen's κ | Δ macro-F1 from regularization |
+|---|---|---|---|---|
+| TF-IDF + LinearSVC (reference) | text | 0.775 | 0.782 | |
+| Unsupervised AE → LogReg | text | 0.638 ± 0.019 | 0.643 ± 0.021 | +0.077 |
+| | text + window topology | 0.458 ± 0.011 | 0.469 ± 0.013 | 0.000 (no L1 chosen) |
+| | text + word topology | 0.517 ± 0.012 | 0.524 ± 0.015 | +0.077 |
+| Unsupervised AE → LogReg, topology loss ×0.1 | text + window topology | 0.586 ± 0.008 | 0.592 ± 0.014 | +0.099 |
+| | text + word topology | 0.610 ± 0.014 | 0.615 ± 0.007 | +0.130 |
+| Unsupervised AE → LogReg, topology not reconstructed | text + window topology | 0.616 ± 0.011 | 0.627 ± 0.010 | +0.118 |
+| | text + word topology | 0.601 ± 0.015 | 0.612 ± 0.013 | +0.100 |
+| Joint AE (reconstruction + classifier) | text | 0.738 ± 0.005 | 0.743 ± 0.005 | +0.038 |
+| | text + window topology | 0.720 ± 0.012 | 0.727 ± 0.012 | +0.028 |
+| | text + word topology | 0.712 ± 0.014 | 0.718 ± 0.014 | +0.041 |
+| Encoder only (classifier, no decoders) | text | 0.732 ± 0.021 | 0.733 ± 0.022 | +0.043 |
+| | text + window topology | 0.730 ± 0.010 | 0.736 ± 0.008 | +0.037 |
+| | text + word topology | 0.729 ± 0.012 | 0.734 ± 0.011 | +0.053 |
 
-- **Capacity test.** Lowering the weight on topology reconstruction recovers a third to a half of the drop, and
-  the pattern is the same for both point clouds and both metrics. For the window cloud, the macro-F1 drop shrinks
-  from 0.103 to 0.063 (κ: 0.107 to 0.072). For the word cloud, it shrinks from 0.121 to 0.060 (κ: 0.123 to
-  0.071). So reconstructing topology does use up part of the latent code. But topology still hurts the
-  unsupervised autoencoder even when it is only an input and is never reconstructed.
-- **Supervised models.** Topology gives no gain. With window topology, the encoder-only model moves by +0.004
-  macro-F1 and the joint autoencoder by −0.008, both well within the noise. Word topology makes both slightly
-  worse (−0.013 and −0.029). An earlier run had shown a +0.020 encoder gain for window topology; it didn't
-  survive re-running, so it was noise.
-- **Every autoencoder and encoder scores below TF-IDF + LinearSVC.** Compressing 20,000 TF-IDF features into a
-  32–64-number code loses information that a linear classifier on the full features can use.
+- **Regularization helped every model it was applied to.** After choosing latent size and dropout, the
+  validation split also chooses L2 weight decay (1e-5, 1e-4 or 1e-3) and an L1 penalty on the latent code
+  (0, 1e-3 or 1e-2 times the mean of Σ|z| over notes). It picked the L1 penalty of 1e-2 for 12 of the 13 models.
+  It raised weight decay only for the two joint autoencoders with topology, to 1e-4. Macro-F1 rose by 0.03 to
+  0.13, well above the run-to-run noise of about 0.02. The one model that didn't change (unsupervised AE with
+  window topology) kept its earlier setting, and its scores reproduced exactly. Because 1e-2 is the largest L1
+  value tried, a stronger penalty might help more.
+- **Capacity test.** Lowering the weight on topology reconstruction now recovers most of the drop. For the word
+  cloud, the macro-F1 drop shrinks from 0.121 to 0.028 (×0.1) and 0.037 (not reconstructed); κ from 0.119 to
+  0.028 and 0.031. For the window cloud, it shrinks from 0.180 to 0.052 and 0.022; κ from 0.174 to 0.051 and
+  0.016. The window numbers overstate the recovery: the full-weight window model got no L1 penalty while the
+  others did, so part of its 0.180 drop comes from missing regularization rather than topology. Reconstructing
+  topology does use up part of the latent code. Topology still never helps, even when it is only an input.
+- **Supervised models.** Topology gives no gain. With window topology, the encoder-only model moves by −0.002
+  macro-F1 and the joint autoencoder by −0.018. With word topology, they move by −0.003 and −0.026. All four
+  changes are within or near the noise. An earlier run had shown a +0.020 encoder gain for window topology; it
+  didn't survive re-running, so it was noise.
+- **Every autoencoder and encoder still scores below TF-IDF + LinearSVC.** The best is the joint autoencoder
+  on text (0.738 macro-F1, κ 0.743; its 5-seed ensemble scores 0.754 and κ 0.761). Compressing 20,000 TF-IDF
+  features into a 32–64-number code loses information that a linear classifier on the full features can use.
 
 ## References
 

@@ -1,13 +1,37 @@
-model,latent,dropout,C,epochs,val_f1_macro
-Encoder (text),32,0.2,,23,0.7286226194014062
-Encoder (text),32,0.5,,24,0.7622669910615236
-Encoder (text),64,0.2,,23,0.7088241904805598
-Encoder (text),64,0.5,,77,0.7514042271759076
-Encoder (text + topology windows),32,0.2,,16,0.7437994382196885
-Encoder (text + topology windows),32,0.5,,44,0.7579290067166617
-Encoder (text + topology windows),64,0.2,,39,0.7321809198086451
-Encoder (text + topology windows),64,0.5,,24,0.7349332220884448
-Encoder (text + topology words),32,0.2,,11,0.741391560136576
-Encoder (text + topology words),32,0.5,,16,0.7566179609892725
-Encoder (text + topology words),64,0.2,,24,0.7391349956004127
-Encoder (text + topology words),64,0.5,,51,0.7437030459122786
+model,latent,dropout,weight_decay,l1_z,C,epochs,val_f1_macro
+Encoder (text),32,0.2,1e-05,0.0,,23,0.7286226194014062
+Encoder (text),32,0.5,1e-05,0.0,,24,0.7622669910615236
+Encoder (text),64,0.2,1e-05,0.0,,23,0.7088241904805598
+Encoder (text),64,0.5,1e-05,0.0,,77,0.7514042271759076
+Encoder (text),32,0.5,1e-05,0.001,,55,0.7876607190239527
+Encoder (text),32,0.5,1e-05,0.01,,25,0.799473504171564
+Encoder (text),32,0.5,0.0001,0.0,,70,0.76718297555398
+Encoder (text),32,0.5,0.0001,0.001,,56,0.7879301677244709
+Encoder (text),32,0.5,0.0001,0.01,,21,0.7917486632293457
+Encoder (text),32,0.5,0.001,0.0,,63,0.7240553193682757
+Encoder (text),32,0.5,0.001,0.001,,38,0.7255656105500338
+Encoder (text),32,0.5,0.001,0.01,,58,0.7734638493890835
+Encoder (text + topology windows),32,0.2,1e-05,0.0,,16,0.7437994382196885
+Encoder (text + topology windows),32,0.5,1e-05,0.0,,44,0.7579290067166617
+Encoder (text + topology windows),64,0.2,1e-05,0.0,,39,0.7321809198086451
+Encoder (text + topology windows),64,0.5,1e-05,0.0,,24,0.7349332220884448
+Encoder (text + topology windows),32,0.5,1e-05,0.001,,32,0.7807725386223315
+Encoder (text + topology windows),32,0.5,1e-05,0.01,,23,0.7980495402704068
+Encoder (text + topology windows),32,0.5,0.0001,0.0,,21,0.7239982402736628
+Encoder (text + topology windows),32,0.5,0.0001,0.001,,46,0.7483263740939265
+Encoder (text + topology windows),32,0.5,0.0001,0.01,,50,0.7887161052731158
+Encoder (text + topology windows),32,0.5,0.001,0.0,,36,0.717629671804564
+Encoder (text + topology windows),32,0.5,0.001,0.001,,38,0.7225168903122945
+Encoder (text + topology windows),32,0.5,0.001,0.01,,87,0.7488834930200723
+Encoder (text + topology words),32,0.2,1e-05,0.0,,29,0.7410124349052297
+Encoder (text + topology words),32,0.5,1e-05,0.0,,16,0.7568882374500251
+Encoder (text + topology words),64,0.2,1e-05,0.0,,34,0.7390758238467102
+Encoder (text + topology words),64,0.5,1e-05,0.0,,51,0.7515909387873568
+Encoder (text + topology words),32,0.5,1e-05,0.001,,32,0.7756990266967344
+Encoder (text + topology words),32,0.5,1e-05,0.01,,96,0.8158724035395263
+Encoder (text + topology words),32,0.5,0.0001,0.0,,25,0.7314149136812813
+Encoder (text + topology words),32,0.5,0.0001,0.001,,62,0.7567524481813881
+Encoder (text + topology words),32,0.5,0.0001,0.01,,15,0.7876970718060583
+Encoder (text + topology words),32,0.5,0.001,0.0,,49,0.7290589517354509
+Encoder (text + topology words),32,0.5,0.001,0.001,,39,0.7329690202131703
+Encoder (text + topology words),32,0.5,0.001,0.01,,17,0.7573251393433371
