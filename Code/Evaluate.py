@@ -50,6 +50,32 @@ def evaluate_classification(y_true, y_pred, model_name, task='specialty', show_r
     save_result(scores)
     return scores
 
+def evaluate_multilabel(Y_true, Y_pred, label_names, model_name, task='specialty_multilabel', show_report=True):
+    '''Y_true / Y_pred: 0/1 tables (notes x labels), e.g. from MultiLabelBinarizer.
+    f1_micro  : all yes/no decisions pooled together (big labels count more)
+    f1_macro  : F1 per label, then the plain average (every label counts the same) -> main metric
+    f1_samples: F1 per note, then averaged (how well each note's label set was found)
+    subset_accuracy: share of notes where ALL labels were exactly right (strict)
+    hamming_loss   : share of wrong yes/no decisions (lower is better)'''
+    scores = {
+        'model': model_name,
+        'task': task,
+        'f1_micro': metrics.f1_score(Y_true, Y_pred, average='micro', zero_division=0),
+        'f1_macro': metrics.f1_score(Y_true, Y_pred, average='macro', zero_division=0),
+        'f1_samples': metrics.f1_score(Y_true, Y_pred, average='samples', zero_division=0),
+        'subset_accuracy': metrics.accuracy_score(Y_true, Y_pred),
+        'hamming_loss': metrics.hamming_loss(Y_true, Y_pred),
+    }
+
+    print(f'\n===== {model_name} | {task} =====')
+    if show_report:
+        print(metrics.classification_report(Y_true, Y_pred, target_names=list(label_names), zero_division=0))
+    for k in ['f1_micro', 'f1_macro', 'f1_samples', 'subset_accuracy', 'hamming_loss']:
+        print(f'{k}: {scores[k]:.4f}')
+
+    save_result(scores)
+    return scores
+
 
 # ----------------------------- generation -----------------------------
 def evaluate_generation(references, predictions, model_name, task='summary'):
