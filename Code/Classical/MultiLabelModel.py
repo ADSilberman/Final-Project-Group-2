@@ -34,7 +34,6 @@ OUT_DIR = os.path.dirname(os.path.abspath(__file__))     # saves models next to 
 # Every note gets at least one label: if no label passes, the top-scoring label is used.
 # ----------------------------------------------------------------------
 
-MIN_LABEL_NOTES = 50        # labels with fewer notes (train + test) are not predicted
 THRESHOLDS = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5]   # tried for the rule-based model
 
 
@@ -43,11 +42,11 @@ def read_data():
     train_df = pd.read_csv(os.path.join(DATA_DIR, 'train.csv'))
     test_df = pd.read_csv(os.path.join(DATA_DIR, 'test.csv'))
 
-    # one row per note; all_labels holds every label, e.g. 'Orthopedic|Surgery'
-    train_df = train_df.dropna(subset=['all_labels']).drop_duplicates(subset='transcription')
-    test_df = test_df.dropna(subset=['all_labels']).drop_duplicates(subset='transcription')
-    train_df = train_df[['transcription', 'all_labels']].copy()
-    test_df = test_df[['transcription', 'all_labels']].copy()
+    # same notes as the multi-class model: only notes with a single label, one row per note
+    train_df = train_df.dropna(subset=['medical_specialty', 'all_labels']).drop_duplicates(subset='transcription')
+    test_df = test_df.dropna(subset=['medical_specialty', 'all_labels']).drop_duplicates(subset='transcription')
+    train_df = train_df[['transcription', 'all_labels', 'medical_specialty']].copy()
+    test_df = test_df[['transcription', 'all_labels', 'medical_specialty']].copy()
     train_df['transcription'] = train_df['transcription'].astype(str)
     test_df['transcription'] = test_df['transcription'].astype(str)
 
@@ -55,19 +54,14 @@ def read_data():
     train_df['labels'] = train_df['all_labels'].str.split('|')
     test_df['labels'] = test_df['all_labels'].str.split('|')
 
-    # keep only labels with enough notes (too few examples to learn from or test fairly)
-    counts = pd.concat([train_df['labels'], test_df['labels']]).explode().value_counts()
-    keep = set(counts[counts >= MIN_LABEL_NOTES].index)
+    # same classes as the multi-class model: keep only labels that are multi-class classes
+    keep = set(train_df['medical_specialty'])
     train_df['labels'] = train_df['labels'].apply(lambda ls: [l for l in ls if l in keep])
     test_df['labels'] = test_df['labels'].apply(lambda ls: [l for l in ls if l in keep])
 
-    # notes left with no label can't be used here
-    train_df = train_df[train_df['labels'].str.len() > 0].reset_index(drop=True)
-    test_df = test_df[test_df['labels'].str.len() > 0].reset_index(drop=True)
-
     print(f'shape of train Data is {train_df.shape}  |  shape of test Data is {test_df.shape}')
     print(f'labels kept: {len(keep)}  |  avg labels per note (train): {train_df["labels"].str.len().mean():.2f}')
-    return train_df, test_df
+    return train_df.reset_index(drop=True), test_df.reset_index(drop=True)
 
 
 def binarize(train_df, test_df):
@@ -125,7 +119,7 @@ class MultiLabelRuleFeatures(RuleFeatures):
 def rule_based_predict(rules, texts, threshold):
     scores = rules.transform(texts).toarray()
     Y_pred = (scores >= threshold).astype(int)                # every label above the threshold
-    Y_pred[scores.sum(axis=1) == 0] = 0                       # nothing matched at all
+    Y_pred[scores.sum(axis=1) == 0] = 0
     return at_least_one(Y_pred, scores)
 
 
@@ -152,7 +146,7 @@ def make_vectorizer(label_names, use_rules=False):
 def model_training(train_df, Y_train, label_names, use_rules=False):
     vectorizer = make_vectorizer(label_names, use_rules)
     X_train = vectorizer.fit_transform(train_df['transcription'], Y_train)
-    model = OneVsRestClassifier(LinearSVC(C=0.3, random_state=42))   # one yes/no SVM per label
+    model = OneVsRestClassifier(LinearSVC(C=0.3, random_state=42, class_weight='balanced'))   # one yes/no SVM per label
     model.fit(X_train, Y_train)
     return model, vectorizer
 

@@ -22,25 +22,8 @@
     "stenosis",
     "pulmonary",
     "french",
-    "wall",
-    "systolic"
-  ],
-  "Consult - History and Phy.": [
-    "physical",
-    "past",
-    "social",
-    "allergies",
-    "medical",
-    "medications",
-    "examination",
-    "review",
-    "history",
-    "systems",
-    "family",
-    "illness",
-    "present",
-    "does",
-    "neck"
+    "systolic",
+    "wall"
   ],
   "Discharge Summary": [
     "discharge",
@@ -57,7 +40,7 @@
     "daily",
     "follow",
     "secondary",
-    "week"
+    "day"
   ],
   "ENT - Otolaryngology": [
     "tonsillectomy",
@@ -72,11 +55,11 @@
     "anesthesia",
     "postoperative",
     "middle",
-    "epinephrine",
     "mouth",
-    "room",
     "chronic",
+    "epinephrine",
     "inferior",
+    "room",
     "nasopharynx",
     "cavity"
   ],
@@ -93,8 +76,8 @@
     "vital",
     "examination",
     "illness",
-    "signs",
     "distress",
+    "signs",
     "soft"
   ],
   "Gastroenterology": [
@@ -108,18 +91,18 @@
     "abdominal",
     "stomach",
     "abdomen",
-    "procedure",
     "scope",
+    "procedure",
     "liver",
     "cecum",
     "rectum",
     "quadrant",
     "advanced",
-    "gallbladder"
+    "bowel"
   ],
   "General Medicine": [
-    "heent",
     "physical",
+    "heent",
     "abdomen",
     "regular",
     "clear",
@@ -131,8 +114,8 @@
     "heart",
     "neck",
     "allergies",
-    "sounds",
-    "chest"
+    "medical",
+    "signs"
   ],
   "Hematology - Oncology": [
     "chemotherapy",
@@ -145,10 +128,10 @@
     "biopsy",
     "physical",
     "illness",
-    "cell",
     "review",
-    "present",
+    "cell",
     "systems",
+    "present",
     "mass",
     "breast",
     "showed",
@@ -195,8 +178,8 @@
     "strength",
     "tone",
     "pmh",
-    "unremarkable",
     "bilaterally",
+    "unremarkable",
     "shx",
     "fhx"
   ],
@@ -220,8 +203,7 @@
     "anesthesia",
     "decompression",
     "needle",
-    "irrigated",
-    "procedure"
+    "irrigated"
   ],
   "Obstetrics / Gynecology": [
     "pregnancy",
@@ -236,11 +218,11 @@
     "grasped",
     "findings",
     "delivery",
-    "vicryl",
     "estimated",
+    "vicryl",
     "vagina",
-    "taken",
     "female",
+    "taken",
     "peritoneum"
   ],
   "Office Notes": [
@@ -252,8 +234,8 @@
     "neurologic",
     "clear",
     "edema",
-    "hearing",
     "eyes",
+    "hearing",
     "psychiatric",
     "extremities",
     "breath",
@@ -278,7 +260,7 @@
     "ointment",
     "operating",
     "anterior",
-    "prepped"
+    "capsular"
   ],
   "Orthopedic": [
     "fracture",
@@ -289,16 +271,16 @@
     "ligament",
     "hip",
     "extremity",
-    "lateral",
     "joint",
-    "wound",
+    "lateral",
     "bone",
+    "wound",
     "tourniquet",
     "incision",
-    "table",
     "pain",
-    "preoperative",
+    "table",
     "medial",
+    "preoperative",
     "draped",
     "prepped",
     "postoperative"
@@ -309,8 +291,8 @@
     "nerve block",
     "chronic pain",
     "facet",
-    "needle",
     "gauge",
+    "needle",
     "injected",
     "prone",
     "injection",
@@ -319,8 +301,8 @@
     "fluoroscopy",
     "complications",
     "sedation",
-    "position",
     "monitored",
+    "position",
     "steroid",
     "depo",
     "technique"
@@ -331,19 +313,19 @@
     "neonatal",
     "immunizations",
     "birth weight",
-    "heent",
     "weight",
+    "heent",
     "soft",
     "child",
     "distress",
     "abdomen",
-    "mother",
-    "respiratory",
-    "murmur",
     "physical",
+    "mother",
+    "murmur",
+    "respiratory",
     "regular",
-    "mom",
     "rate",
+    "mom",
     "normocephalic"
   ],
   "Psychiatry / Psychology": [
@@ -391,8 +373,8 @@
     "assessment",
     "plan",
     "subjective",
-    "weight",
     "physical",
+    "weight",
     "continue",
     "followup",
     "visit",
@@ -443,9 +425,9 @@
     "dorsal",
     "chromic",
     "scrotum",
-    "procedure",
     "french",
     "condition",
+    "procedure",
     "scrotal"
   ]
 }
