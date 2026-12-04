@@ -15,7 +15,7 @@ from sklearn.preprocessing import MultiLabelBinarizer
 from sklearn.metrics import (f1_score, classification_report, roc_auc_score, average_precision_score,
                              jaccard_score, hamming_loss, accuracy_score, precision_score, recall_score)
 
-# the shared evaluation file lives one folder up (Code/Evaluate.py)
+#the shared evaluation file lives one folder up
 CODE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(CODE_DIR)
 from Evaluate import evaluate_multilabel
@@ -24,21 +24,22 @@ DATA_DIR = os.path.join(CODE_DIR, 'Data')
 
 # ------------------------Settings--------------------------------------
 SEED = 42
-PAD, UNK = 0, 1               # reserved word ids: padding and unknown word
-MAX_LEN = 256                 # words kept per note (first half + last half)
-MIN_FREQ = 3                  # a word must appear this often in train to get its own id
+PAD, UNK = 0, 1               #reserved word ids: padding and unknown word
+MAX_LEN = 400                 #words kept per note (first half + last half)
+MIN_FREQ = 3                  #a word must appear this often in train to get its own id
 MAX_VOCAB = 30000
 EMB_DIM = 128
 HIDDEN = 128
-DROPOUT = 0.4
+DROPOUT = 0.5
 LR = 3e-3
 BATCH_SIZE = 32
 EPOCHS = 40
-PATIENCE = 5                  # stop if validation F1 has not improved for this many epochs
+PATIENCE = 8                  #stop if validation F1 has not improved for this many epochs
 THRESHOLDS = [0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.6, 0.7, 0.8, 0.9]
-SAVE_RESULTS = False          # True = add a row to the SHARED Code/Results/results.csv. Keep False while experimenting.
-MODELS = ['GRU', 'LSTM']      # each one gets a full training run and is compared at the end
-
+SAVE_RESULTS = False           #if final then make True so that addedto the SHARED results.csv. Keeping False while running my experiments.
+MODELS = ['GRU', 'LSTM']      #each one gets a full training run and is compared at the end
+WEIGHT_DECAY = 1e-4
+SEEDS = [42, 43, 44, 45, 46]
 
 def set_seed(seed):
     random.seed(seed)
@@ -51,17 +52,17 @@ def read_data():
     train_df = pd.read_csv(os.path.join(DATA_DIR, 'train.csv'))
     test_df = pd.read_csv(os.path.join(DATA_DIR, 'test.csv'))
 
-    # same notes as Dania's models: single-label notes only, one row per note
+    #same as Dania's notes - single-label notes only, one row per note
     train_df = train_df.dropna(subset=['medical_specialty', 'all_labels']).drop_duplicates(subset='transcription')
     test_df = test_df.dropna(subset=['medical_specialty', 'all_labels']).drop_duplicates(subset='transcription')
     train_df = train_df[['transcription', 'all_labels', 'medical_specialty']].copy()
     test_df = test_df[['transcription', 'all_labels', 'medical_specialty']].copy()
 
-    # 'Orthopedic|Surgery' -> ['Orthopedic', 'Surgery']
+    #'Orthopedic|Surgery' -> ['Orthopedic', 'Surgery']
     train_df['labels'] = train_df['all_labels'].str.split('|')
     test_df['labels'] = test_df['all_labels'].str.split('|')
 
-    # keep only labels that are also single-label classes
+    #keep only labels that are also single-label classes
     keep = set(train_df['medical_specialty'])
     train_df['labels'] = train_df['labels'].apply(lambda ls: [l for l in ls if l in keep])
     test_df['labels'] = test_df['labels'].apply(lambda ls: [l for l in ls if l in keep])
@@ -72,21 +73,21 @@ def read_data():
 
 def binarize(train_df, test_df):
     mlb = MultiLabelBinarizer()
-    Y_train = mlb.fit_transform(train_df['labels'])    # fit on train only
+    Y_train = mlb.fit_transform(train_df['labels'])    #fit on train only
     Y_test = mlb.transform(test_df['labels'])
     return Y_train, Y_test, mlb
 
 
 # ------------------------Block 2: text -> numbers----------------------
 def tokenize(text):
-    return re.findall(r'[a-z]+', text.lower())          # lowercase words only
+    return re.findall(r'[a-z]+', text.lower())          #lowercase words only
 
 
 def build_vocab(texts, min_freq=MIN_FREQ, max_size=MAX_VOCAB):
     '''word -> id, for words seen at least min_freq times in the training notes.'''
     counts = Counter(tok for t in texts for tok in tokenize(t))
     words = [w for w, c in counts.most_common(max_size) if c >= min_freq]
-    return {w: i + 2 for i, w in enumerate(words)}      # ids 0 and 1 are reserved
+    return {w: i + 2 for i, w in enumerate(words)}      #ids 0 and 1 are reserved
 
 
 def encode(texts, vocab, max_len=MAX_LEN):
@@ -124,13 +125,13 @@ class GRUClassifier(nn.Module):
         self.out = nn.Linear(4 * hidden, n_labels)
 
     def forward(self, X, lengths):
-        e = self.drop(self.emb(X))                                   # (batch, words, emb_dim)
+        e = self.drop(self.emb(X))                                   #(batch, words, emb_dim)
         packed = pack_padded_sequence(e, lengths, batch_first=True, enforce_sorted=False)
         packed_out, _ = self.gru(packed)
         H, _ = pad_packed_sequence(packed_out, batch_first=True, total_length=X.size(1))
-        mask = (X != PAD).unsqueeze(-1)                              # True on real words
-        h_max = H.masked_fill(~mask, -1e9).max(dim=1).values         # strongest signal per feature
-        h_mean = (H * mask).sum(dim=1) / mask.sum(dim=1)             # average over real words
+        mask = (X != PAD).unsqueeze(-1)                              #True on real words
+        h_max = H.masked_fill(~mask, -1e9).max(dim=1).values         #strongest signal per feature
+        h_mean = (H * mask).sum(dim=1) / mask.sum(dim=1)             #average over real words
         return self.out(self.drop(torch.cat([h_max, h_mean], dim=1)))
 
 
@@ -147,7 +148,7 @@ class LSTMClassifier(nn.Module):
     def forward(self, X, lengths):
         e = self.drop(self.emb(X))
         packed = pack_padded_sequence(e, lengths, batch_first=True, enforce_sorted=False)
-        packed_out, _ = self.lstm(packed)                            # LSTM also returns (h, c); we only need the outputs
+        packed_out, _ = self.lstm(packed)
         H, _ = pad_packed_sequence(packed_out, batch_first=True, total_length=X.size(1))
         mask = (X != PAD).unsqueeze(-1)
         h_max = H.masked_fill(~mask, -1e9).max(dim=1).values
@@ -160,7 +161,7 @@ def predict_probs(model, seqs, device, batch_size=64):
     '''probability (0-1) of every label for every note.'''
     model.eval()
     probs = []
-    with torch.no_grad():                                            # no learning here, just predicting
+    with torch.no_grad():                                            #predicting
         for start in range(0, len(seqs), batch_size):
             idx = list(range(start, min(start + batch_size, len(seqs))))
             X, lengths = make_batch(seqs, idx)
@@ -205,17 +206,17 @@ def extra_metrics(Y_true, Y_pred, probs):
 def train_model(kind, train_seqs, Y_train, val_seqs, Y_val, vocab_size, device):
     cls = LSTMClassifier if kind == 'LSTM' else GRUClassifier
     model = cls(vocab_size, Y_train.shape[1]).to(device)
-    optimizer = torch.optim.Adam(model.parameters(), lr=LR, weight_decay=1e-5)
+    optimizer = torch.optim.Adam(model.parameters(), lr=LR, weight_decay=WEIGHT_DECAY)
 
-    # rare labels get a bigger weight on their "yes" examples (capped at 10), so they are not ignored
+    #rare labels get a bigger weight on their "yes" examples (capped at 3), so they are not ignored
     pos = Y_train.sum(axis=0)
-    pos_weight = torch.tensor(np.clip((len(Y_train) - pos) / np.maximum(pos, 1), 1, 10), dtype=torch.float32)
-    loss_fn = nn.BCEWithLogitsLoss(pos_weight=pos_weight.to(device))  # sigmoid + yes/no loss per label
+    pos_weight = torch.tensor(np.clip((len(Y_train) - pos) / np.maximum(pos, 1), 1, 3), dtype=torch.float32)
+    loss_fn = nn.BCEWithLogitsLoss(pos_weight=pos_weight.to(device))
 
     best_f1, best_state, wait = -1.0, None, 0
     for epoch in range(1, EPOCHS + 1):
         model.train()
-        order = np.random.permutation(len(train_seqs))               # new random order every epoch
+        order = np.random.permutation(len(train_seqs))
         total = 0.0
         for start in range(0, len(order), BATCH_SIZE):
             idx = order[start:start + BATCH_SIZE]
@@ -223,17 +224,17 @@ def train_model(kind, train_seqs, Y_train, val_seqs, Y_val, vocab_size, device):
             y = torch.tensor(Y_train[idx], dtype=torch.float32).to(device)
             optimizer.zero_grad()
             loss = loss_fn(model(X.to(device), lengths), y)
-            loss.backward()                                          # how should every weight change?
-            nn.utils.clip_grad_norm_(model.parameters(), 1.0)        # stops exploding gradients
-            optimizer.step()                                         # change the weights
+            loss.backward()
+            nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            optimizer.step()
             total += loss.item() * len(idx)
 
         val_probs = predict_probs(model, val_seqs, device)
         val_f1 = max(f1_score(Y_val, apply_threshold(val_probs, t), average='macro', zero_division=0)
-                     for t in (0.3, 0.5))
+                     for t in THRESHOLDS)
         print(f'epoch {epoch:2d} | train loss {total / len(order):.4f} | validation macro F1 {val_f1:.4f}')
 
-        if val_f1 > best_f1:                                         # remember the best epoch
+        if val_f1 > best_f1:
             best_f1, wait = val_f1, 0
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
         else:
@@ -242,7 +243,7 @@ def train_model(kind, train_seqs, Y_train, val_seqs, Y_val, vocab_size, device):
                 print(f'no improvement for {PATIENCE} epochs, stopping')
                 break
 
-    model.load_state_dict(best_state)                                # go back to the best epoch
+    model.load_state_dict(best_state)
     return model
 
 
@@ -256,10 +257,10 @@ def main():
     Y_train, Y_test, mlb = binarize(train_df, test_df)
     label_names = mlb.classes_
 
-    # 10% of the train notes are held out as validation (early stopping + threshold choice)
+    #10% of the train notes are held out as validation (early stopping + threshold choice)
     tr_idx, val_idx = train_test_split(np.arange(len(train_df)), test_size=0.1, random_state=SEED)
 
-    vocab = build_vocab(train_df['transcription'].iloc[tr_idx])      # words from the training part only
+    vocab = build_vocab(train_df['transcription'].iloc[tr_idx])      #words from the training part only
     print(f'vocabulary: {len(vocab)} words')
     train_seqs = encode(train_df['transcription'], vocab)
     test_seqs = encode(test_df['transcription'], vocab)
@@ -267,15 +268,19 @@ def main():
     summary = []
     for kind in MODELS:
         print(f'\n===== Bi{kind} =====')
-        set_seed(SEED)                                               # same starting point for each model
-        model = train_model(kind, [train_seqs[i] for i in tr_idx], Y_train[tr_idx],
-                            [train_seqs[i] for i in val_idx], Y_train[val_idx],
-                            len(vocab) + 2, device)
+        val_list, test_list = [], []
+        for s in SEEDS:
+            set_seed(s)
+            print(f'--- seed {s} ---')
+            model = train_model(kind, [train_seqs[i] for i in tr_idx], Y_train[tr_idx],
+                                [train_seqs[i] for i in val_idx], Y_train[val_idx],
+                                len(vocab) + 2, device)
+            val_list.append(predict_probs(model, [train_seqs[i] for i in val_idx], device))
+            test_list.append(predict_probs(model, test_seqs, device))
+        val_probs = np.mean(val_list, axis=0)                        #average the models' probabilities
+        test_probs = np.mean(test_list, axis=0)
 
-        val_probs = predict_probs(model, [train_seqs[i] for i in val_idx], device)
         threshold = choose_threshold(val_probs, Y_train[val_idx])
-
-        test_probs = predict_probs(model, test_seqs, device)
         Y_pred = apply_threshold(test_probs, threshold)
         print(classification_report(Y_test, Y_pred, target_names=list(label_names), zero_division=0))
 
