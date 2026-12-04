@@ -185,14 +185,15 @@ def main():
     # 2. Classical (TF-IDF + one LinearSVC per label)
     model, vectorizer = model_training(train_df, Y_train, label_names, use_rules=False)
     Y_pred = model_testing(model, vectorizer, test_df)
-    evaluate_multilabel(Y_test, Y_pred, label_names, model_name='TF-IDF + LinearSVC (multi-label)')
+    evaluate_multilabel(Y_test, Y_pred, label_names, model_name='TF-IDF + LinearSVC (multi-label - balanced)')
     save(model, 'multilabel_classical_model.joblib')
     save(vectorizer, 'multilabel_classical_vectorizer.joblib')
 
     # 3. Hybrid (TF-IDF + rule features + one LinearSVC per label)
     model, vectorizer = model_training(train_df, Y_train, label_names, use_rules=True)
     Y_pred = model_testing(model, vectorizer, test_df)
-    evaluate_multilabel(Y_test, Y_pred, label_names, model_name='Hybrid (Rules + TF-IDF + LinearSVC) (multi-label)')
+    evaluate_multilabel(Y_test, Y_pred, label_names, model_name='Hybrid (Rules + TF-IDF + LinearSVC) (multi-label - '
+                                                                'balanced)')
     save(model, 'multilabel_hybrid_model.joblib')
     save(vectorizer, 'multilabel_hybrid_vectorizer.joblib')
 
