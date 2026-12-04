@@ -164,7 +164,7 @@ def make_vectorizer(use_rules=False):
 def model_training(train_df, use_rules=False):
     vectorizer = make_vectorizer(use_rules)
     X_train = vectorizer.fit_transform(train_df['transcription'], train_df['medical_specialty'])
-    model = LinearSVC(C=0.3, random_state=42)
+    model = LinearSVC(C=0.3, random_state=42, class_weight='balanced')
     # model = MultinomialNB()
     # model = LogisticRegression()
     # model = GradientBoostingClassifier(
@@ -209,14 +209,14 @@ def main():
     # 2. Classical (TF-IDF + LinearSVC)
     model, vectorizer = model_training(train_df, use_rules=False)
     preds = model_testing(model, vectorizer, test_df)
-    evaluate_classification(y_test, preds, model_name='TF-IDF + LinearSVC', task='specialty')
+    evaluate_classification(y_test, preds, model_name='TF-IDF + LinearSVC balanced', task='specialty')
     save(model, 'classical_model.joblib')
     save(vectorizer, 'classical_vectorizer.joblib')
 
     # 3. Hybrid (TF-IDF + rule features + LinearSVC)
     model, vectorizer = model_training(train_df, use_rules=True)
     preds = model_testing(model, vectorizer, test_df)
-    evaluate_classification(y_test, preds, model_name='Hybrid (Rules + TF-IDF + LinearSVC)', task='specialty')
+    evaluate_classification(y_test, preds, model_name='Hybrid (Rules + TF-IDF + LinearSVC balanced)', task='specialty')
     save(model, 'hybrid_model.joblib')
     save(vectorizer, 'hybrid_vectorizer.joblib')
 
