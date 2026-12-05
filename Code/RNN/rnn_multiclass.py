@@ -189,6 +189,10 @@ def main():
             print(f'--- seed {s} ---')
             tr_s, val_s = train_test_split(np.arange(len(train_df)), test_size=0.1,
                                            random_state=s, stratify=y_train)   # a different 10% each seed
+            vocab = build_vocab(train_df['transcription'].iloc[tr_s])   # vocab from this seed's training part only
+            print(f'vocabulary: {len(vocab)} words')
+            train_seqs = encode(train_df['transcription'], vocab, max_len=MC_MAX_LEN)
+            test_seqs = encode(test_df['transcription'], vocab, max_len=MC_MAX_LEN)
             model = train_model(kind, [train_seqs[i] for i in tr_s], y_train[tr_s],
                                 [train_seqs[i] for i in val_s], y_train[val_s],
                                 len(vocab) + 2, len(classes), device)
