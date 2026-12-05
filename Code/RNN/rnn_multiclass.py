@@ -30,7 +30,7 @@ from rnn_classifier import (DATA_DIR, SEED, LR, BATCH_SIZE, EPOCHS,
 # ----------------------------------------------------------------------
 
 # ------------------------Settings--------------------------------------
-SAVE_RESULTS = False             #only True if final run to add to results.csv. or keep False while running experiments.
+SAVE_RESULTS = False            #only True if final run to add to results.csv. or keep False while running experiments.
 #MODELS = ['GRU', 'LSTM']       #each one gets a full training run and is compared at the end
 MC_DROPOUT = 0.5                #dropout for this file only
 WEIGHT_DECAY = 1e-4
@@ -43,7 +43,8 @@ SEEDS = [42, 43, 44, 45, 46]
 TOKEN_DROPOUT = 0
 CLASS_WEIGHT_POWER = 1.0
 USE_SCHEDULER = False
-HYBRID_WEIGHT = 0.5
+#HYBRID_WEIGHT = 0.5
+MC_MIN_FREQ = 3
 # ------------------------Data------------------------------------------
 def read_data():
     train_df = pd.read_csv(os.path.join(DATA_DIR, 'train.csv'))
@@ -151,12 +152,12 @@ def train_model(kind, train_seqs, y_train, val_seqs, y_val, vocab_size, n_classe
     model.load_state_dict(best_state)
     return model
 
-def tfidf_probs(train_texts, y_train, test_texts):
-    '''class probabilities from a TF-IDF + logistic regression model (no neural network).'''
-    vec = TfidfVectorizer(ngram_range=(1, 2), min_df=2, sublinear_tf=True, max_features=50000)
-    clf = LogisticRegression(C=10, max_iter=2000, class_weight='balanced')
-    clf.fit(vec.fit_transform(train_texts), y_train)
-    return clf.predict_proba(vec.transform(test_texts))
+#def tfidf_probs(train_texts, y_train, test_texts):
+#    '''class probabilities from a TF-IDF + logistic regression model (no neural network).'''
+    #vec = TfidfVectorizer(ngram_range=(1, 2), min_df=2, sublinear_tf=True, max_features=50000)
+    #clf = LogisticRegression(C=10, max_iter=2000, class_weight='balanced')
+    #clf.fit(vec.fit_transform(train_texts), y_train)
+    #return clf.predict_proba(vec.transform(test_texts))
 
 # ----------------------------------------------------------------------
 def main():
@@ -168,13 +169,13 @@ def main():
     y_train, y_test, classes = encode_labels(train_df, test_df)
 
     #10% of the train notes are held out as validation........stratifying keeps every class in both parts
-    tr_idx, val_idx = train_test_split(np.arange(len(train_df)), test_size=0.1,
-                                       random_state=SEED, stratify=y_train)
+    #tr_idx, val_idx = train_test_split(np.arange(len(train_df)), test_size=0.1,
+     #                                  random_state=SEED, stratify=y_train)
 
-    vocab = build_vocab(train_df['transcription'].iloc[tr_idx])      #words from the training part only
-    print(f'vocabulary: {len(vocab)} words')
-    train_seqs = encode(train_df['transcription'], vocab, max_len=MC_MAX_LEN)
-    test_seqs = encode(test_df['transcription'], vocab, max_len=MC_MAX_LEN)
+    #vocab = build_vocab(train_df['transcription'].iloc[tr_idx])      #words from the training part only
+    #print(f'vocabulary: {len(vocab)} words')
+    #train_seqs = encode(train_df['transcription'], vocab, max_len=MC_MAX_LEN)
+    #test_seqs = encode(test_df['transcription'], vocab, max_len=MC_MAX_LEN)
     names_true = [classes[i] for i in y_test]
 
     #tfidf_test = tfidf_probs(train_df['transcription'], y_train, test_df['transcription'])      #trying with tfidf hybrid model
@@ -189,7 +190,8 @@ def main():
             print(f'--- seed {s} ---')
             tr_s, val_s = train_test_split(np.arange(len(train_df)), test_size=0.1,
                                            random_state=s, stratify=y_train)   # a different 10% each seed
-            vocab = build_vocab(train_df['transcription'].iloc[tr_s])   # vocab from this seed's training part only
+            vocab = build_vocab(train_df['transcription'].iloc[tr_s],
+                                min_freq=MC_MIN_FREQ)  # vocab from this seed's training part only
             print(f'vocabulary: {len(vocab)} words')
             train_seqs = encode(train_df['transcription'], vocab, max_len=MC_MAX_LEN)
             test_seqs = encode(test_df['transcription'], vocab, max_len=MC_MAX_LEN)
