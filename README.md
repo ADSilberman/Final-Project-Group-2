@@ -14,6 +14,12 @@ pip install -r requirements.txt
 1. `python Classical/ClassicalModel.py` – trains and evaluates the multi-class models (rule-based, TF-IDF + Linear SVC, hybrid).
 2. `python Classical/MultiLabelModel.py` – trains and evaluates the multi-label models. Uses code from `ClassicalModel.py`, so keep both in the same folder.
 
+
+#### For RNN text classification (specialty classification)
+1. `python RNN/rnn_classifier.py` – trains and evaluates the BiGRU and BiLSTM multi-label models.
+2. `python RNN/rnn_multiclass.py` – trains and evaluates the BiGRU and BiLSTM multi-class models (5-seed ensemble). Uses code from `rnn_classifier.py`, so keep both in the same folder.
+
+A GPU is much faster but not required. Both scripts only add rows to `Results/results.csv` when `SAVE_RESULTS = True` is set at the top of the script.
 Scores of every run are saved to `Results/results.csv`.
 
 ### Files
@@ -24,3 +30,5 @@ Scores of every run are saved to `Results/results.csv`.
 - `Classical/ClassicalModel.py` – multi-class rule-based, classical and hybrid models
 - `Classical/MultiLabelModel.py` – multi-label rule-based, Linear SVC and hybrid models
 - `Classical/keywords*.json` – final keyword lists used by the rule-based models
+- `RNN/rnn_classifier.py` – multi-label BiGRU / BiLSTM models; also holds the shared code (vocabulary, padding, model classes)
+- `RNN/rnn_multiclass.py` – multi-class BiGRU / BiLSTM models (softmax, class weights, per-seed vocabulary, 5-seed ensemble)
