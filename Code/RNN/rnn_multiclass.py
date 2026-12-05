@@ -18,7 +18,7 @@ sys.path.append(CODE_DIR)
 from Evaluate import evaluate_classification
 
 #reusing everything that is the same as the multi-label code
-from rnn_classifier import (DATA_DIR, SEED, LR, BATCH_SIZE, EPOCHS, PATIENCE,
+from rnn_classifier import (DATA_DIR, SEED, LR, BATCH_SIZE, EPOCHS,
                             set_seed, build_vocab, encode, make_batch,
                             GRUClassifier, LSTMClassifier)
 
