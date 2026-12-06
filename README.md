@@ -22,6 +22,9 @@ pip install -r requirements.txt
 A GPU is much faster but not required. Both scripts only add rows to `Results/results.csv` when `SAVE_RESULTS = True` is set at the top of the script.
 Scores of every run are saved to `Results/results.csv`.
 
+#### Demo app (Streamlit)
+1. `streamlit run App/app.py` – opens a web page where you paste a transcription (or pick a random test note) and see the specialty predicted by the rule-based, TF-IDF + Linear SVC or hybrid model, the top scores, and the keywords found. It trains the models from `ClassicalModel.py` when it starts (about 20 seconds). On the AWS box use `python3 -m streamlit run App/app.py --server.port 8888`.
+
 ### Files
 
 - `DataPrep.py` – shared data cleaning and train/test split
@@ -32,3 +35,4 @@ Scores of every run are saved to `Results/results.csv`.
 - `Classical/keywords*.json` – final keyword lists used by the rule-based models
 - `RNN/rnn_classifier.py` – multi-label BiGRU / BiLSTM models; also holds the shared code (vocabulary, padding, model classes)
 - `RNN/rnn_multiclass.py` – multi-class BiGRU / BiLSTM models (softmax, class weights, per-seed vocabulary, 5-seed ensemble)
+- `App/app.py` – Streamlit demo of the multi-class models
