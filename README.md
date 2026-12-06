@@ -19,7 +19,13 @@ pip install -r requirements.txt
 1. `python RNN/rnn_classifier.py` – trains and evaluates the BiGRU and BiLSTM multi-label models.
 2. `python RNN/rnn_multiclass.py` – trains and evaluates the BiGRU and BiLSTM multi-class models (5-seed ensemble). Uses code from `rnn_classifier.py`, so keep both in the same folder.
 
-A GPU is much faster but not required. Both scripts only add rows to `Results/results.csv` when `SAVE_RESULTS = True` is set at the top of the script.
+#### For text generation (summaries)
+1. `python RNN/rnn_generator.py` – lead baseline and the GRU Seq2Seq summary generator with attention. Set `COPY = True` (default) for the copy mechanism, `False` without it. Uses code from `rnn_classifier.py`, so keep both in the same folder.
+2. `python Transformer/t5_summarizer.py` – fine-tunes t5-base on the same notes and picks the length penalty on a validation split. Downloads the model from Hugging Face on the first run; a GPU is strongly recommended. Uses code from `RNN/rnn_generator.py`.
+
+Both generation scripts print a validation ROUGE-L (10% of the train notes) for comparing settings; the test scores are only for the final results.
+
+A GPU is much faster but not required. The RNN and generation scripts only add rows to `Results/results.csv` when `SAVE_RESULTS = True` is set at the top of the script.
 Scores of every run are saved to `Results/results.csv`.
 
 #### Demo app (Streamlit)
@@ -35,4 +41,6 @@ Scores of every run are saved to `Results/results.csv`.
 - `Classical/keywords*.json` – final keyword lists used by the rule-based models
 - `RNN/rnn_classifier.py` – multi-label BiGRU / BiLSTM models; also holds the shared code (vocabulary, padding, model classes)
 - `RNN/rnn_multiclass.py` – multi-class BiGRU / BiLSTM models (softmax, class weights, per-seed vocabulary, 5-seed ensemble)
+- `RNN/rnn_generator.py` – summary generation: lead baseline and GRU Seq2Seq with attention and an optional copy (pointer-generator) mechanism
+- `Transformer/t5_summarizer.py` – summary generation with fine-tuned t5-base (length penalty chosen on validation)
 - `App/app.py` – Streamlit demo of the multi-class models

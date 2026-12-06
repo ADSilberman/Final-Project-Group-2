@@ -19,5 +19,10 @@ rouge-score>=0.1.2
 # RNN classifiers (RNN/rnn_classifier.py, RNN/rnn_multiclass.py)
 torch>=2.0            # for a GPU build, use the install command from pytorch.org
 
+# Text generation (RNN/rnn_generator.py uses torch, nltk, rouge-score from above;
+# Transformer/t5_summarizer.py also needs these)
+transformers>=4.40    # T5 model, tokenizer and Seq2SeqTrainer
+sentencepiece>=0.1.99 # T5's tokenizer
+accelerate>=0.26      # required by the Hugging Face Trainer
 # Demo app (App/app.py)
 streamlit>=1.40       # st.bar_chart(horizontal=..., sort=...) needs a recent version

@@ -227,3 +227,10 @@ FinalProject_NLP.pdf
 
 # Data
 Code/Data/
+
+# generation: scratch results and saved models
+Code/RNN/scratch_results.csv
+Code/RNN/*.pt
+Code/Transformer/scratch_results.csv
+Code/Transformer/t5_checkpoints/
+Code/Transformer/t5_summarizer/
