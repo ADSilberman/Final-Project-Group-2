@@ -28,6 +28,9 @@ Both generation scripts print a validation ROUGE-L (10% of the train notes) for 
 A GPU is much faster but not required. The RNN and generation scripts only add rows to `Results/results.csv` when `SAVE_RESULTS = True` is set at the top of the script.
 Scores of every run are saved to `Results/results.csv`.
 
+#### Demo app (Streamlit)
+1. `streamlit run App/app.py` – opens a web page where you paste a transcription (or pick a random test note) and see the specialty predicted by the rule-based, TF-IDF + Linear SVC or hybrid model, the top scores, and the keywords found. It trains the models from `ClassicalModel.py` when it starts (about 20 seconds). On the AWS box use `python3 -m streamlit run App/app.py --server.port 8888`.
+
 ### Files
 
 - `DataPrep.py` – shared data cleaning and train/test split
@@ -40,3 +43,4 @@ Scores of every run are saved to `Results/results.csv`.
 - `RNN/rnn_multiclass.py` – multi-class BiGRU / BiLSTM models (softmax, class weights, per-seed vocabulary, 5-seed ensemble)
 - `RNN/rnn_generator.py` – summary generation: lead baseline and GRU Seq2Seq with attention and an optional copy (pointer-generator) mechanism
 - `Transformer/t5_summarizer.py` – summary generation with fine-tuned t5-base (length penalty chosen on validation)
+- `App/app.py` – Streamlit demo of the multi-class models
