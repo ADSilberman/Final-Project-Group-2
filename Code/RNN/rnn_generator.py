@@ -37,7 +37,7 @@ SEED = 42
 INSTRUCTION = 'summar'        #rows whose instruction contains this word (same filter as DataPrep's docstring)
 TASK = 'summary'              #task name written to results.csv
 SOS, EOS = 2, 3               #extra reserved ids: start and end of a summary (0 = PAD, 1 = UNK)
-MAX_SRC_LEN = 200             #words kept from the start of each note
+MAX_SRC_LEN = 400             #words kept from the start of each note
 MAX_TGT_LEN = 40              #words kept per summary
 MIN_FREQ = 2                  #low, so rare note words (e.g. 'moyamoya') are in the vocabulary and can be copied
 MAX_VOCAB = 30000
@@ -158,7 +158,7 @@ class Seq2Seq(nn.Module):
     def generate(self, X, lengths, max_len=MAX_TGT_LEN):
         '''greedy decoding: start from <sos>, always take the most likely ALLOWED next word.
         Two rules: never write <unk>, and never write the same pair of words twice
-        (like no_repeat_ngram_size=2 in the class GPT-2 code), which stops loops.'''
+        (like no_repeat_ngram_size=2 in the class GPT-2 code), which stops loops such as "lobe lobe lobe".'''
         H, h = self.encode(X, lengths)
         word = torch.full((X.size(0),), SOS, device=X.device)
         used_pairs = [{} for _ in range(X.size(0))]       #per note: previous word -> words already written after it
@@ -177,6 +177,13 @@ class Seq2Seq(nn.Module):
             out.append(word)
         out = torch.stack(out, dim=1).tolist()
         return [seq[:seq.index(EOS)] if EOS in seq else seq for seq in out]   #cut at <eos>
+
+
+def rouge_l(references, predictions):
+    '''average ROUGE-L F1. Used ONLY on the validation notes, to choose settings (never on test).'''
+    from rouge_score import rouge_scorer
+    scorer = rouge_scorer.RougeScorer(['rougeL'], use_stemmer=True)
+    return float(np.mean([scorer.score(r, p)['rougeL'].fmeasure for r, p in zip(references, predictions)]))
 
 
 # ------------------------Block 5: training-----------------------------
@@ -256,7 +263,7 @@ def main():
                         model_name=f'Lead-{avg_len} baseline', task=TASK)
 
     # 2. RNN Seq2Seq with attention
-    #10% of the train notes are held out as validation (early stopping)
+    #10% of the train notes are held out as validation (early stopping & choosing settings)
     tr_idx, val_idx = train_test_split(np.arange(len(train_df)), test_size=0.1, random_state=SEED)
     vocab, itos = build_vocab(list(train_df['transcription'].iloc[tr_idx]) +
                               list(train_df['task_output'].iloc[tr_idx]))   #training part only
@@ -267,6 +274,11 @@ def main():
 
     model = train_model([notes[i] for i in tr_idx], [sums[i] for i in tr_idx],
                         [notes[i] for i in val_idx], [sums[i] for i in val_idx], len(itos), device)
+    #validation score: compare settings (COPY, MAX_SRC_LEN, ...) with THIS number, not the test scores
+    val_refs = [' '.join(tokenize(train_df['task_output'].iloc[i])) for i in val_idx]
+    val_preds = generate_summaries(model, [notes[i] for i in val_idx], itos, device)
+    print(f'validation ROUGE-L: {rouge_l(val_refs, val_preds):.4f}')
+
     predictions = generate_summaries(model, test_notes, itos, device)
 
     for i in range(3):                                    #a few examples to read
