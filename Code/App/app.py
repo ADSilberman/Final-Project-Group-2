@@ -5,12 +5,16 @@ import pandas as pd
 import spacy
 import streamlit as st
 from sklearn import metrics
+import numpy as np
+import torch
 
 # the models are defined in Code/Classical/ClassicalModel.py and MultiLabelModel.py, so we reuse them from there
 CODE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(os.path.join(CODE_DIR, 'Classical'))
+sys.path.append(os.path.join(CODE_DIR, 'RNN'))
 import ClassicalModel as cm
 import MultiLabelModel as ml
+from rnn_classifier import encode, make_batch, GRUClassifier, LSTMClassifier, apply_threshold
 
 # ----------------------------------------------------------------------
 # Streamlit demo for the medical specialty classification task (Group 2).
@@ -33,6 +37,8 @@ import MultiLabelModel as ml
 TASKS = ['Multi-class (one specialty)', 'Multi-label (all fitting specialties)']
 MODEL_NAMES = ['TF-IDF + LinearSVC', 'Hybrid (Rules + TF-IDF + LinearSVC)', 'Rule-Based']
 TOP_K = 5        # how many specialties to show in the chart
+RNN_NAMES = ['BiGRU', 'BiLSTM']                         # need Code/Models/*.pt (run rnn_classifier.py / rnn_multiclass.py with SAVE_MODELS = True)
+MODEL_DIR = os.path.join(CODE_DIR, 'Models')
 
 
 # ------------------------Training (runs once)--------------------------
@@ -91,10 +97,91 @@ def train_multilabel_models():
     true_labels = dict(zip(test_df['transcription'], test_df['labels']))     # note -> its true labels
     return models, true_labels, pd.DataFrame(rows)
 
+# ------------------------RNN -------------------------
+def rnn_file(name, multilabel):
+    task = 'multilabel' if multilabel else 'multiclass'
+    return os.path.join(MODEL_DIR, f'rnn_{task}_{name[2:]}.pt')       # 'BiGRU' -> rnn_multiclass_GRU.pt
 
+
+@st.cache_resource(show_spinner='Loading the RNN models...')
+def load_rnn(name, multilabel):
+    '''The 5 seeds of one RNN, ready to predict.'''
+    bundle = torch.load(rnn_file(name, multilabel), map_location='cpu')
+    cls = LSTMClassifier if bundle['kind'] == 'LSTM' else GRUClassifier
+    if multilabel:
+        classes = bundle['label_names']
+        vocabs = [bundle['vocab']] * len(bundle['state_dicts'])      # one vocabulary shared by all seeds
+    else:
+        classes = bundle['classes']
+        vocabs = bundle['vocabs']                                    # every seed has its own vocabulary
+    members = []
+    for state, vocab in zip(bundle['state_dicts'], vocabs):
+        model = cls(len(vocab) + 2, len(classes), dropout=bundle['dropout'])
+        model.load_state_dict(state)
+        model.eval()
+        members.append((model, vocab))
+    return {'members': members, 'classes': classes, 'max_len': bundle['max_len'],
+            'threshold': bundle.get('threshold')}
+
+
+def rnn_scores(name, text, multilabel):
+    '''Probability of every specialty: the average of the 5 seeds, highest first.'''
+    rnn = load_rnn(name, multilabel)
+    probs = []
+    for model, vocab in rnn['members']:
+        seqs = encode([text], vocab, max_len=rnn['max_len'])
+        X, lengths = make_batch(seqs, [0])
+        with torch.no_grad():
+            out = model(X, lengths)
+            probs.append((torch.sigmoid(out) if multilabel else torch.softmax(out, dim=1)).numpy()[0])
+    return pd.Series(np.mean(probs, axis=0), index=rnn['classes']).sort_values(ascending=False)
+
+def rnn_test_probs(name, multilabel, texts):
+    '''Average of the 5 seeds' probabilities for many notes at once (one row per note).'''
+    rnn = load_rnn(name, multilabel)
+    all_probs = []
+    for model, vocab in rnn['members']:
+        seqs = encode(texts, vocab, max_len=rnn['max_len'])
+        probs = []
+        with torch.no_grad():
+            for start in range(0, len(seqs), 64):
+                X, lengths = make_batch(seqs, list(range(start, min(start + 64, len(seqs)))))
+                out = model(X, lengths)
+                probs.append((torch.sigmoid(out) if multilabel else torch.softmax(out, dim=1)).numpy())
+        all_probs.append(np.vstack(probs))
+    return np.mean(all_probs, axis=0)
+
+
+@st.cache_resource(show_spinner='Scoring the RNN models on the test notes...')
+def rnn_score_table(multilabel, _texts, _truth):
+    '''Test scores of the RNNs, same metrics as the other tables. Multi-class: _truth = specialty names.
+    Multi-label: _truth = list of label lists. Only models whose .pt file exists are included.'''
+    rows = []
+    for name in RNN_NAMES:
+        if not os.path.exists(rnn_file(name, multilabel)):
+            continue
+        rnn = load_rnn(name, multilabel)
+        probs = rnn_test_probs(name, multilabel, list(_texts))
+        if multilabel:
+            Y_true = np.array([[int(c in labels) for c in rnn['classes']] for labels in _truth])
+            Y_pred = apply_threshold(probs, rnn['threshold'])
+            rows.append({'model': name,
+                         'f1_micro': metrics.f1_score(Y_true, Y_pred, average='micro', zero_division=0),
+                         'f1_macro': metrics.f1_score(Y_true, Y_pred, average='macro', zero_division=0),
+                         'subset_accuracy': metrics.accuracy_score(Y_true, Y_pred),
+                         'hamming_loss': metrics.hamming_loss(Y_true, Y_pred)})
+        else:
+            pred = [rnn['classes'][i] for i in probs.argmax(axis=1)]
+            rows.append({'model': name,
+                         'accuracy': metrics.accuracy_score(_truth, pred),
+                         'f1_macro': metrics.f1_score(_truth, pred, average='macro', zero_division=0),
+                         'cohen_kappa': metrics.cohen_kappa_score(_truth, pred)})
+    return pd.DataFrame(rows)
 # ------------------------Prediction------------------------------------
 def get_scores(models, model_name, text):
     '''One score per specialty for this note, highest first.'''
+    if model_name in RNN_NAMES:
+        return rnn_scores(model_name, text, 'label_names' in models)     # only the multi-label dict has 'label_names'
     if model_name == 'Rule-Based':
         rules = models['Rule-Based']
         scores = rules.transform([text]).toarray()[0]      # share of each specialty's keywords found
@@ -110,6 +197,8 @@ def predict_labels(models, model_name, scores):
     '''Multi-label: every specialty whose score passes the cut-off (same rules as MultiLabelModel.py).'''
     if model_name == 'Rule-Based':
         chosen = scores[scores >= models['threshold']]
+    elif model_name in RNN_NAMES:
+        chosen = scores[scores >= load_rnn(model_name, True)['threshold']]  # threshold chosen on validation notes
     else:
         chosen = scores[scores > 0]                         # > 0 means "yes" for that label
     if chosen.empty:
@@ -144,7 +233,8 @@ models, test_df, scores_df = train_models()
 
 with st.sidebar:
     task = st.radio('Task', TASKS)
-    model_name = st.radio('Model', MODEL_NAMES)
+    rnn_ready = [n for n in RNN_NAMES if os.path.exists(rnn_file(n, task == TASKS[1]))]
+    model_name = st.radio('Model', MODEL_NAMES + rnn_ready)
     st.button('Pick a random test note', on_click=pick_random_note, args=(test_df,))
     st.caption('Test notes were not used for training.')
 
@@ -203,6 +293,10 @@ with tab_classify:
                 cut = f' A label is predicted if its score is at least {active["threshold"]} ' \
                       f'(chosen on the train notes).' if multilabel else ''
                 st.caption('Score = share of the specialty\'s keywords found in the note.' + cut)
+            elif model_name in RNN_NAMES:
+                cut = (f' A label is predicted if its probability is at least '
+                       f'{load_rnn(model_name, True)["threshold"]} (chosen on validation notes).') if multilabel else ''
+                st.caption('Score = probability, averaged over 5 trained seeds.' + cut)
             else:
                 cut = ' A label is predicted if its score is above 0.' if multilabel else ''
                 st.caption('Score = LinearSVC decision score (higher means more sure; not a probability).' + cut)
@@ -214,12 +308,14 @@ with tab_classify:
                     st.write(f'**{specialty}**: {", ".join(words) if words else "none"}')
 
 with tab_results:
-    st.write(f'Multi-class: scores of the three models on the {len(test_df)} test notes:')
-    st.dataframe(scores_df.round(3), hide_index=True)
     if multilabel:
-        st.write('Multi-label: scores on the same test notes:')
-        st.dataframe(ml_scores_df.round(3), hide_index=True)
+        st.write(f'Multi-label: scores of the models on the {len(test_df)} test notes:')
+        rnn_ml = rnn_score_table(True, list(true_labels.keys()), list(true_labels.values()))
+        st.dataframe(pd.concat([ml_scores_df, rnn_ml], ignore_index=True).round(3), hide_index=True)
         st.caption('Hamming loss: lower is better.')
     else:
-        st.caption('Choose the multi-label task in the sidebar to also see its scores.')
-    st.caption('Same split and metrics as Classical/ClassicalModel.py, MultiLabelModel.py and Evaluate.py.')
+        st.write(f'Multi-class: scores of the models on the {len(test_df)} test notes:')
+        rnn_mc = rnn_score_table(False, test_df['transcription'], test_df['medical_specialty'])
+        st.dataframe(pd.concat([scores_df, rnn_mc], ignore_index=True).round(3), hide_index=True)
+    st.caption('Same split and metrics as Classical/ClassicalModel.py, MultiLabelModel.py and Evaluate.py. '
+               'The RNN rows are the 5-seed ensembles.')

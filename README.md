@@ -30,6 +30,7 @@ Scores of every run are saved to `Results/results.csv`.
 
 #### Demo app (Streamlit)
 1. `streamlit run App/app.py` – opens a web page where you paste a transcription (or pick a random test note) and see the specialty predicted by the rule-based, TF-IDF + Linear SVC or hybrid model, the top scores, and the keywords found. It trains the models from `ClassicalModel.py` when it starts (about 20 seconds). On the AWS box use `python3 -m streamlit run App/app.py --server.port 8888`.
+2. To use the RNNs in the Streamlit app (`App/app.py`), create the model files once. Set `SAVE_MODELS = True` in `RNN/rnn_classifier.py` and `RNN/rnn_multiclass.py`, run both scripts, then set it back to `False`. The files are saved to `Models/` (not committed, about 120 MB). The app lists BiGRU and BiLSTM only when these files exist.
 
 ### Files
 
