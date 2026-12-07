@@ -21,6 +21,7 @@ sys.path.append(CODE_DIR)
 from Evaluate import evaluate_multilabel
 
 DATA_DIR = os.path.join(CODE_DIR, 'Data')
+MODEL_DIR = os.path.join(CODE_DIR, 'Models')
 
 # ------------------------Settings--------------------------------------
 SEED = 42
@@ -40,6 +41,7 @@ SAVE_RESULTS = False           #if final then make True so that addedto the SHAR
 MODELS = ['GRU', 'LSTM']      #each one gets a full training run and is compared at the end
 WEIGHT_DECAY = 1e-4
 SEEDS = [42, 43, 44, 45, 46]
+SAVE_MODELS = True            #True = also save the trained models for the Streamlit app (Code/Models/)
 
 def set_seed(seed):
     random.seed(seed)
@@ -269,6 +271,7 @@ def main():
     for kind in MODELS:
         print(f'\n===== Bi{kind} =====')
         val_list, test_list = [], []
+        saved_states = []
         for s in SEEDS:
             set_seed(s)
             print(f'--- seed {s} ---')
@@ -277,10 +280,18 @@ def main():
                                 len(vocab) + 2, device)
             val_list.append(predict_probs(model, [train_seqs[i] for i in val_idx], device))
             test_list.append(predict_probs(model, test_seqs, device))
+            saved_states.append({k: v.cpu() for k, v in model.state_dict().items()})
         val_probs = np.mean(val_list, axis=0)                        #average the models' probabilities
         test_probs = np.mean(test_list, axis=0)
 
         threshold = choose_threshold(val_probs, Y_train[val_idx])
+        if SAVE_MODELS:
+            os.makedirs(MODEL_DIR, exist_ok=True)
+            torch.save({'kind': kind, 'label_names': [str(l) for l in label_names], 'max_len': MAX_LEN,
+                        'dropout': DROPOUT, 'threshold': threshold, 'vocab': vocab,
+                        'state_dicts': saved_states},
+                       os.path.join(MODEL_DIR, f'rnn_multilabel_{kind}.pt'))
+            print(f'saved models to {MODEL_DIR}')
         Y_pred = apply_threshold(test_probs, threshold)
         print(classification_report(Y_test, Y_pred, target_names=list(label_names), zero_division=0))
 
