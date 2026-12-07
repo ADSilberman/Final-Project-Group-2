@@ -32,7 +32,7 @@ from rnn_classifier import (DATA_DIR, SEED, LR, BATCH_SIZE, EPOCHS,
 
 # ------------------------Settings--------------------------------------
 SAVE_RESULTS = False            #only True if final run to add to results.csv. or keep False while running experiments.
-SAVE_MODELS = True             #True = also save the trained models for the Streamlit app (Code/Models/)
+SAVE_MODELS = False             #True = also save the trained models for the Streamlit app (Code/Models/)
 #MODELS = ['GRU', 'LSTM']       #each one gets a full training run and is compared at the end
 MC_DROPOUT = 0.5                #dropout for this file only
 WEIGHT_DECAY = 1e-4
