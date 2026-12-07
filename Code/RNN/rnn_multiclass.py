@@ -14,6 +14,7 @@ from sklearn.metrics import (f1_score, accuracy_score, cohen_kappa_score, classi
 
 #the shared evaluation file lives one folder up (Code/Evaluate.py)
 CODE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MODEL_DIR = os.path.join(CODE_DIR, 'Models')
 sys.path.append(CODE_DIR)
 from Evaluate import evaluate_classification
 
@@ -31,6 +32,7 @@ from rnn_classifier import (DATA_DIR, SEED, LR, BATCH_SIZE, EPOCHS,
 
 # ------------------------Settings--------------------------------------
 SAVE_RESULTS = False            #only True if final run to add to results.csv. or keep False while running experiments.
+SAVE_MODELS = True             #True = also save the trained models for the Streamlit app (Code/Models/)
 #MODELS = ['GRU', 'LSTM']       #each one gets a full training run and is compared at the end
 MC_DROPOUT = 0.5                #dropout for this file only
 WEIGHT_DECAY = 1e-4
@@ -185,6 +187,7 @@ def main():
     for kind in MODELS:
         print(f'\n===== Bi{kind} =====')
         all_probs = []
+        saved_states, saved_vocabs = [], []
         for s in SEEDS:
             set_seed(s)
             print(f'--- seed {s} ---')
@@ -199,7 +202,15 @@ def main():
                                 [train_seqs[i] for i in val_s], y_train[val_s],
                                 len(vocab) + 2, len(classes), device)
             all_probs.append(predict_probs(model, test_seqs, device))
+            saved_states.append({k: v.cpu() for k, v in model.state_dict().items()})
+            saved_vocabs.append(vocab)
         test_probs = np.mean(all_probs, axis=0)                  #average the models' class probabilities
+        if SAVE_MODELS:
+            os.makedirs(MODEL_DIR, exist_ok=True)
+            torch.save({'kind': kind, 'classes': classes, 'max_len': MC_MAX_LEN, 'dropout': MC_DROPOUT,
+                        'state_dicts': saved_states, 'vocabs': saved_vocabs},
+                       os.path.join(MODEL_DIR, f'rnn_multiclass_{kind}.pt'))
+            print(f'saved models to {MODEL_DIR}')
         #print(f'RNN alone:    macro F1 {extra_metrics(y_test, test_probs)["macro F1"]:.4f}')
         #test_probs = HYBRID_WEIGHT * test_probs + (1 - HYBRID_WEIGHT) * tfidf_test
         names_pred = [classes[i] for i in test_probs.argmax(axis=1)]
