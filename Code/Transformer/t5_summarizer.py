@@ -16,6 +16,7 @@ from Evaluate import evaluate_generation
 from rnn_generator import read_data, tokenize, rouge_l   #same notes, targets, reference format and validation metric as the RNN
 
 OUT_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_DIR = os.path.join(CODE_DIR, 'Models')         #same folder as the RNN models
 # ----------------------------------------------------------------------
 # Task: same summary task as RNN/rnn_generator.py, with a PRETRAINED encoder-decoder (T5).
 # 10% of the train notes are held out as validation to choose the length penalty; the test notes are used once.
@@ -33,9 +34,26 @@ LR = 3e-4                     #T5 is usually fine-tuned with a higher learning r
 BATCH_SIZE = 8
 LENGTH_PENALTIES = [0.6, 0.8, 1.0]   #beam search: below 1 prefers shorter summaries; the best is chosen on validation
 SAVE_RESULTS = False          #True only for the final run, so a row is added to the SHARED results.csv
+SAVE_MODELS = False           #True = also save the fine-tuned model for the Streamlit app (Code/Models/)
 
 Evaluate.RESULTS_FILE = (os.path.join(CODE_DIR, 'Results', 'results.csv') if SAVE_RESULTS
                          else os.path.join(OUT_DIR, 'scratch_results.csv'))
+
+
+def summarize(model, tok, notes, length_penalty):
+    '''one summary per note (beam search, no repeated 3-word phrases), in the scoring format.
+    Also used by the Streamlit app (App/app.py).'''
+    texts = [PREFIX + t for t in notes]
+    generated = []
+    for start in range(0, len(texts), 16):
+        enc = tok(texts[start:start + 16], max_length=MAX_SRC_TOKENS, truncation=True, padding=True,
+                  return_tensors='pt').to(model.device)
+        with torch.no_grad():
+            out = model.generate(input_ids=enc['input_ids'], attention_mask=enc['attention_mask'],
+                                 num_beams=4, no_repeat_ngram_size=3, max_new_tokens=MAX_TGT_TOKENS,
+                                 length_penalty=length_penalty)
+        generated += tok.batch_decode(out, skip_special_tokens=True)
+    return [' '.join(tokenize(g)) for g in generated]        #lowercase words and numbers, like the RNN
 
 
 def main():
@@ -64,23 +82,9 @@ def main():
     trainer.train()
     model.eval()
 
-    def summarize(notes, length_penalty):
-        '''one summary per note (beam search, no repeated 3-word phrases), in the scoring format'''
-        texts = [PREFIX + t for t in notes]
-        generated = []
-        for start in range(0, len(texts), 16):
-            enc = tok(texts[start:start + 16], max_length=MAX_SRC_TOKENS, truncation=True, padding=True,
-                      return_tensors='pt').to(model.device)
-            with torch.no_grad():
-                out = model.generate(input_ids=enc['input_ids'], attention_mask=enc['attention_mask'],
-                                     num_beams=4, no_repeat_ngram_size=3, max_new_tokens=MAX_TGT_TOKENS,
-                                     length_penalty=length_penalty)
-            generated += tok.batch_decode(out, skip_special_tokens=True)
-        return [' '.join(tokenize(g)) for g in generated]        #lowercase words and numbers, like the RNN
-
     # 3. choose the length penalty on the VALIDATION notes
     val_refs = [' '.join(tokenize(t)) for t in val_df['task_output']]
-    val_scores = {lp: rouge_l(val_refs, summarize(val_df['transcription'], lp)) for lp in LENGTH_PENALTIES}
+    val_scores = {lp: rouge_l(val_refs, summarize(model, tok, val_df['transcription'], lp)) for lp in LENGTH_PENALTIES}
     for lp, score in val_scores.items():
         print(f'length penalty {lp}: validation ROUGE-L {score:.4f}')
     best_lp = max(val_scores, key=val_scores.get)
@@ -88,7 +92,7 @@ def main():
 
     # 4. score the TEST notes once, with the chosen setting
     references = [' '.join(tokenize(t)) for t in test_df['task_output']]
-    predictions = summarize(test_df['transcription'], best_lp)
+    predictions = summarize(model, tok, test_df['transcription'], best_lp)
     print(f'average length (words): reference {sum(len(r.split()) for r in references) / len(references):.1f}'
           f'  |  generated {sum(len(p.split()) for p in predictions) / len(predictions):.1f}')
     for i in range(3):
@@ -96,9 +100,12 @@ def main():
     evaluate_generation(references, predictions,
                         model_name=f'{MODEL_NAME} fine-tuned (length penalty {best_lp})', task='summary')
 
-    if SAVE_RESULTS:                                      #for the Streamlit demo
-        model.save_pretrained(os.path.join(OUT_DIR, 't5_summarizer'))
-        tok.save_pretrained(os.path.join(OUT_DIR, 't5_summarizer'))
+    if SAVE_MODELS:                                       #for the Streamlit app
+        model.generation_config.num_beams = 4             #beam search settings are saved with the model
+        model.generation_config.length_penalty = best_lp  #the app reuses the penalty chosen on validation
+        model.save_pretrained(os.path.join(MODEL_DIR, 't5_summarizer'))
+        tok.save_pretrained(os.path.join(MODEL_DIR, 't5_summarizer'))
+        print(f'saved model to {MODEL_DIR}')
 
 
 if __name__ == '__main__':

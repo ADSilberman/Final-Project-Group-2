@@ -15,6 +15,7 @@ sys.path.append(os.path.join(CODE_DIR, 'RNN'))
 import ClassicalModel as cm
 import MultiLabelModel as ml
 from rnn_classifier import encode, make_batch, GRUClassifier, LSTMClassifier, apply_threshold
+import rnn_generator as gen                              #summary generation (Code/RNN/rnn_generator.py)
 
 # ----------------------------------------------------------------------
 # Streamlit demo for the medical specialty classification task (Group 2).
@@ -32,13 +33,16 @@ from rnn_classifier import encode, make_batch, GRUClassifier, LSTMClassifier, ap
 #   3. Hybrid     : rule scores + TF-IDF + LinearSVC
 # Then you paste a transcription (or pick a random test note) and see the predicted specialty
 # (or specialties), the top scores, and which keywords were found in the note.
+#   Summary     : a one-sentence summary of the note (RNN/rnn_generator.py, Transformer/t5_summarizer.py)
 # ----------------------------------------------------------------------
 
-TASKS = ['Multi-class (one specialty)', 'Multi-label (all fitting specialties)']
+TASKS = ['Multi-class (one specialty)', 'Multi-label (all fitting specialties)', 'Summary generation']
 MODEL_NAMES = ['TF-IDF + LinearSVC', 'Hybrid (Rules + TF-IDF + LinearSVC)', 'Rule-Based']
 TOP_K = 5        # how many specialties to show in the chart
 RNN_NAMES = ['BiGRU', 'BiLSTM']                         # need Code/Models/*.pt (run rnn_classifier.py / rnn_multiclass.py with SAVE_MODELS = True)
 MODEL_DIR = os.path.join(CODE_DIR, 'Models')
+GEN_NAMES = ['GRU Seq2Seq + copy', 'T5 (fine-tuned t5-base)']   #need Code/Models/rnn_generator.pt and t5_summarizer/
+                                                        #(run rnn_generator.py / t5_summarizer.py with SAVE_MODELS = True)
 
 
 # ------------------------Training (runs once)--------------------------
@@ -177,6 +181,77 @@ def rnn_score_table(multilabel, _texts, _truth):
                          'f1_macro': metrics.f1_score(_truth, pred, average='macro', zero_division=0),
                          'cohen_kappa': metrics.cohen_kappa_score(_truth, pred)})
     return pd.DataFrame(rows)
+# ------------------------Summary generation----------------------------
+def gen_file(name):
+    return os.path.join(MODEL_DIR, 'rnn_generator.pt' if name == GEN_NAMES[0] else 't5_summarizer')
+
+
+@st.cache_resource(show_spinner='Loading the summary notes...')
+def load_summary_data():
+    '''length of the lead baseline (average train summary) and the true summary of every test note'''
+    train_df, test_df = gen.read_data()                  #same notes and targets as rnn_generator.py
+    lead_words = int(round(np.mean([len(gen.tokenize(t)) for t in train_df['task_output']])))
+    return lead_words, dict(zip(test_df['transcription'], test_df['task_output']))
+
+
+@st.cache_resource(show_spinner='Loading the summary model...')
+def load_generator(name):
+    '''the saved RNN (weights + vocabulary) or the saved fine-tuned T5 (model + tokenizer)'''
+    if name == GEN_NAMES[0]:
+        bundle = torch.load(gen_file(name), map_location='cpu')
+        model = gen.Seq2Seq(len(bundle['itos']), copy=bundle['copy'])
+        model.load_state_dict(bundle['state_dict'])
+        model.eval()
+        return {'model': model, 'itos': bundle['itos'], 'vocab': {w: i for i, w in enumerate(bundle['itos'])}}
+    from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
+    model = AutoModelForSeq2SeqLM.from_pretrained(gen_file(name))
+    model.eval()
+    return {'model': model, 'tok': AutoTokenizer.from_pretrained(gen_file(name))}
+
+
+def summarize_note(name, text, lead_words):
+    '''one summary for one note, with the same functions as the generation scripts'''
+    if name == 'Lead baseline':
+        return gen.lead_baseline([text], lead_words)[0]
+    m = load_generator(name)
+    if name == GEN_NAMES[0]:
+        notes = gen.encode_notes([text], m['vocab'])
+        return gen.generate_summaries(m['model'], notes, m['itos'], 'cpu')[0]
+    sys.path.append(os.path.join(CODE_DIR, 'Transformer'))
+    from t5_summarizer import summarize
+    model = m['model']
+    return summarize(model, m['tok'], [text], model.generation_config.length_penalty)[0]   #penalty chosen on validation
+
+
+def summary_page(model_name):
+    '''the page for the summary task: write a summary, and the generation test scores'''
+    lead_words, references = load_summary_data()
+    tab_summary, tab_scores = st.tabs(['Summarize a note', 'Test set scores'])
+    with tab_summary:
+        text = st.text_area('Medical transcription', key='note', height=250)
+        if st.button('Summarize', type='primary'):
+            if text.strip() == '':
+                st.error('Please paste a transcription first.')
+            else:
+                summary = summarize_note(model_name, text, lead_words)
+                st.subheader('Summary')
+                st.write(summary)
+                reference = references.get(text)          #only for an unchanged test note
+                if reference:
+                    ref = ' '.join(gen.tokenize(reference))
+                    st.info(f'True summary: {reference}')
+                    st.caption(f'ROUGE-L with the true summary: {gen.rouge_l([ref], [summary]):.3f} '
+                               '(share of words in the same order, 1 = identical).')
+                if model_name == 'Lead baseline':
+                    st.caption(f'Lead baseline = the first {lead_words} words of the note (no training).')
+    with tab_scores:
+        results = pd.read_csv(os.path.join(CODE_DIR, 'Results', 'results.csv'))
+        results = results[results['task'] == 'summary'][['model', 'bleu', 'meteor', 'rouge1', 'rouge2', 'rougeL']]
+        st.write('Summary generation: scores on the test notes (from Results/results.csv):')
+        st.dataframe(results.round(3), hide_index=True)
+        st.caption('Higher is better for all five scores. Settings were chosen on validation notes, never on test.')
+
+
 # ------------------------Prediction------------------------------------
 def get_scores(models, model_name, text):
     '''One score per specialty for this note, highest first.'''
@@ -227,16 +302,24 @@ def pick_random_note(test_df):
 # ------------------------Page------------------------------------------
 st.title('Medical Specialty Classifier')
 st.write('Paste a medical transcription and the model predicts its medical specialty '
-         '(21 classes, data: DataFog/medical-transcription-instruct).')
+         '(21 classes, data: DataFog/medical-transcription-instruct) or writes a one-sentence summary.')
 
 models, test_df, scores_df = train_models()
 
 with st.sidebar:
     task = st.radio('Task', TASKS)
-    rnn_ready = [n for n in RNN_NAMES if os.path.exists(rnn_file(n, task == TASKS[1]))]
-    model_name = st.radio('Model', MODEL_NAMES + rnn_ready)
+    if task == TASKS[2]:                                #summary task: its own models
+        gen_ready = [n for n in GEN_NAMES if os.path.exists(gen_file(n))]
+        model_name = st.radio('Model', ['Lead baseline'] + gen_ready)
+    else:
+        rnn_ready = [n for n in RNN_NAMES if os.path.exists(rnn_file(n, task == TASKS[1]))]
+        model_name = st.radio('Model', MODEL_NAMES + rnn_ready)
     st.button('Pick a random test note', on_click=pick_random_note, args=(test_df,))
     st.caption('Test notes were not used for training.')
+
+if task == TASKS[2]:
+    summary_page(model_name)
+    st.stop()                                           #the classification page below is not shown
 
 multilabel = task == TASKS[1]
 if multilabel:

@@ -30,7 +30,8 @@ Scores of every run are saved to `Results/results.csv`.
 
 #### Demo app (Streamlit)
 1. `streamlit run App/app.py` – opens a web page where you paste a transcription (or pick a random test note) and see the specialty predicted by the rule-based, TF-IDF + Linear SVC or hybrid model, the top scores, and the keywords found. It trains the models from `ClassicalModel.py` when it starts (about 20 seconds). On the AWS box use `python3 -m streamlit run App/app.py --server.port 8888`.
-2. To use the RNNs in the Streamlit app (`App/app.py`), create the model files once. Set `SAVE_MODELS = True` in `RNN/rnn_classifier.py` and `RNN/rnn_multiclass.py`, run both scripts, then set it back to `False`. The files are saved to `Models/` (not committed, about 120 MB). The app lists BiGRU and BiLSTM only when these files exist.
+2. The **Summary generation** task in the sidebar writes a one-sentence summary with the lead baseline, the GRU Seq2Seq + copy model or the fine-tuned T5. For a test note it also shows the true summary and its ROUGE-L. To use the two trained models, create their files once: set `SAVE_MODELS = True` in `RNN/rnn_generator.py` (with `COPY = True`) and `Transformer/t5_summarizer.py`, run both scripts, then set it back to `False`. The files are saved to `Models/` (not committed). The app lists each model only when its file exists.
+3. To use the RNNs in the Streamlit app (`App/app.py`), create the model files once. Set `SAVE_MODELS = True` in `RNN/rnn_classifier.py` and `RNN/rnn_multiclass.py`, run both scripts, then set it back to `False`. The files are saved to `Models/` (not committed, about 120 MB). The app lists BiGRU and BiLSTM only when these files exist.
 
 ### Files
 
@@ -44,4 +45,4 @@ Scores of every run are saved to `Results/results.csv`.
 - `RNN/rnn_multiclass.py` – multi-class BiGRU / BiLSTM models (softmax, class weights, per-seed vocabulary, 5-seed ensemble)
 - `RNN/rnn_generator.py` – summary generation: lead baseline and GRU Seq2Seq with attention and an optional copy (pointer-generator) mechanism
 - `Transformer/t5_summarizer.py` – summary generation with fine-tuned t5-base (length penalty chosen on validation)
-- `App/app.py` – Streamlit demo of the multi-class models
+- `App/app.py` – Streamlit demo: multi-class and multi-label classification, and summary generation
