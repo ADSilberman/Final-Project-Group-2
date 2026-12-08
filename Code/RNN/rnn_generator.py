@@ -18,9 +18,9 @@ import Evaluate
 from Evaluate import evaluate_generation
 
 #reusing what is the same as the RNN classifiers (same folder)
-from rnn_classifier import DATA_DIR, PAD, UNK, set_seed, make_batch
+from rnn_classifier import DATA_DIR, MODEL_DIR, PAD, UNK, set_seed, make_batch
 
-OUT_DIR = os.path.dirname(os.path.abspath(__file__))     #saves the model next to this script
+OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 # ----------------------------------------------------------------------
 # Task: TEXT GENERATION. Read a medical transcription and write its one-sentence summary
 # (instruction 'Summarize this medical transcription'; the target is task_output).
@@ -50,6 +50,7 @@ EPOCHS = 30
 PATIENCE = 5                  #stop if validation loss has not improved for this many epochs
 SAVE_RESULTS = False          #True only for the final run, so rows are added to the SHARED results.csv
 COPY = True                   #True: the decoder may also COPY words from the note (pointer-generator)
+SAVE_MODELS = False           #True = also save the trained model for the Streamlit app (Code/Models/)
 
 if not SAVE_RESULTS:          #experiments go to a scratch file next to this script, not the shared one
     Evaluate.RESULTS_FILE = os.path.join(OUT_DIR, 'scratch_results.csv')
@@ -286,9 +287,11 @@ def main():
     name = 'GRU Seq2Seq + attention + copy' if COPY else 'GRU Seq2Seq + attention'
     evaluate_generation(references, predictions, model_name=name, task=TASK)
 
-    if SAVE_RESULTS:                                      #for the Streamlit demo
-        torch.save({'state_dict': model.state_dict(), 'itos': itos},
-                   os.path.join(OUT_DIR, 'rnn_generator.pt'))
+    if SAVE_MODELS:                                       #for the Streamlit app
+        os.makedirs(MODEL_DIR, exist_ok=True)
+        torch.save({'state_dict': model.state_dict(), 'itos': itos, 'copy': COPY},
+                   os.path.join(MODEL_DIR, 'rnn_generator.pt'))
+        print(f'saved model to {MODEL_DIR}')
 
 
 if __name__ == '__main__':
