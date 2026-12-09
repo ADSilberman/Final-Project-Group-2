@@ -1,7 +1,7 @@
 // Individual final project report, DATS 6312 (Group 2). Compile from this folder:
 //   typst compile alexander-silberman-final-project.typ
 // Figures: python Alexander-Silberman_Individual-Project/Code/report_figures.py (from the repo root; it reads the
-//   results from the unmerged origin/autoencoder branch)
+//   copied results in ../Code/Autoencoder/Results, from the unmerged origin/autoencoder branch)
 
 #set document(title: "Topological features and autoencoders for medical specialty classification",
   author: "Alexander Silberman")
@@ -98,8 +98,12 @@ did not reach it.
 = My work in detail
 
 The autoencoder experiment's code (`Code/Autoencoder/`) and results are on the `autoencoder` branch of the group
-repository. Following the professor's guidance, failed experiments are not merged into `main`, so it stays on
-that branch; the data preparation and the app are on `main`.
+repository. Following the professor's guidance, failed experiments are not merged into the group's code on
+`main`, so it stays on that branch; the data preparation and the app are on `main`. A copy of all my code is in
+`Alexander-Silberman_Individual-Project/Code`: `Autoencoder/` (the four scripts, their README and result
+tables), `Results/results.csv` (my rows of the shared results table), the first version of `App/app.py`,
+`DataPrep.py` and `report_figures.py`. The copied scripts import the group's `Evaluate.py` and
+`Classical/ClassicalModel.py`, so they run from the group's `Code/` folder.
 
 #figure(
   {
@@ -312,9 +316,9 @@ Reports, Surgery), where a note's structure might matter more than its words.
 = Code from the internet
 
 The course formula is $(c - m) / (c + a) times 100$ ($c$ lines copied from the internet, $m$ of them
-modified, $a$ added). My code is 1,224 lines in 7 files: the four scripts in `Code/Autoencoder/` on the
-`autoencoder` branch (863 lines), the first version of `Code/App/app.py` (145), my additions to `Code/DataPrep.py` (46) and
-`report_figures.py` (170). The GUDHI calls follow its manual @gudhi and the app follows the style of the
+modified, $a$ added). My code is 1,228 lines in 7 files: the four scripts in
+`Code/Autoencoder/` (863 lines), the first version of `Code/App/app.py` (145), my additions to `Code/DataPrep.py`
+(46) and `report_figures.py` (174). The GUDHI calls follow its manual @gudhi and the app follows the style of the
 course's demo app @jafari_nlp. Claude was used heavily in writing the code, however.
 
 According to Prof. Jafari on 2026-12-07, he will calculate this number himself.

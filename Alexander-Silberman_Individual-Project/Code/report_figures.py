@@ -1,15 +1,15 @@
-"""Figures for the individual report, made from the committed result tables of the autoencoder experiment.
+"""Figures for the individual report, made from the result tables of the autoencoder experiment.
 
-The experiment failed, so it is not merged into main (the professor's wish): its results are read from the
-`autoencoder` branch with `git show`, without checking it out.
+The experiment failed, so it is not merged into the group's Code/ on main (the professor's wish); it is on the
+`autoencoder` branch, and this folder holds a copy of its scripts and results.
 
     python Alexander-Silberman_Individual-Project/Code/report_figures.py          # from the repo root
-    python Alexander-Silberman_Individual-Project/Code/report_figures.py <ref>    # another branch or commit
+    python Alexander-Silberman_Individual-Project/Code/report_figures.py <ref>    # read Code/ on a branch or commit
 
-Reads  <ref>:Code/Autoencoder/Results/topo_baselines_cv.csv            (written by TopoBaselines.py)
-       <ref>:Code/Autoencoder/Results/autoencoder_{main,capacity,encoder}_test.csv   (TopoAutoencoder.py)
-       <ref>:Code/Results/results.csv                                  (the TF-IDF + LinearSVC test row)
-       with <ref> = origin/autoencoder by default (run `git fetch origin autoencoder` first in a fresh clone)
+Reads  Autoencoder/Results/topo_baselines_cv.csv            (written by TopoBaselines.py)
+       Autoencoder/Results/autoencoder_{main,capacity,encoder}_test.csv   (TopoAutoencoder.py)
+       Results/results.csv                                  (the TF-IDF + LinearSVC test row)
+       from this folder, or from <ref>:Code/ with `git show` (e.g. origin/autoencoder)
 Writes Alexander-Silberman_Individual-Project/Individual-Final-Project-Report/figures/{alpha_sweep,autoencoder_scores}.svg
 """
 from __future__ import annotations
@@ -26,7 +26,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 
-REPO = Path(__file__).resolve().parents[2]
+CODE = Path(__file__).resolve().parent
+REPO = CODE.parents[1]
 OUT = REPO / "Alexander-Silberman_Individual-Project" / "Individual-Final-Project-Report" / "figures"
 
 # Reference categorical palette (dataviz skill), the pair used in the DATS 6303 report: slot 1 and slot 2.
@@ -147,18 +148,21 @@ def autoencoder_scores(test: pd.DataFrame, b0: float, path: Path) -> None:
     plt.close(fig)
 
 
-def read_csv_at(ref: str, path: str) -> pd.DataFrame:
-    '''A CSV file as committed on branch or commit `ref`, without checking it out.'''
-    out = subprocess.run(["git", "-C", str(REPO), "show", f"{ref}:{path}"], capture_output=True, text=True, check=True)
+def read_csv(path: str, ref: str | None) -> pd.DataFrame:
+    '''A CSV file under Code/: this folder's copy, or as committed on branch or commit `ref`.'''
+    if ref is None:
+        return pd.read_csv(CODE / path)
+    out = subprocess.run(["git", "-C", str(REPO), "show", f"{ref}:Code/{path}"], capture_output=True, text=True,
+                         check=True)
     return pd.read_csv(io.StringIO(out.stdout))
 
 
 def main() -> int:
-    ref = sys.argv[1] if len(sys.argv) > 1 else "origin/autoencoder"
-    results = "Code/Autoencoder/Results"
-    cv = read_csv_at(ref, f"{results}/topo_baselines_cv.csv")
-    test = pd.concat([read_csv_at(ref, f"{results}/autoencoder_{g}_test.csv") for g in ("main", "capacity", "encoder")])
-    shared = read_csv_at(ref, "Code/Results/results.csv")
+    ref = sys.argv[1] if len(sys.argv) > 1 else None
+    results = "Autoencoder/Results"
+    cv = read_csv(f"{results}/topo_baselines_cv.csv", ref)
+    test = pd.concat([read_csv(f"{results}/autoencoder_{g}_test.csv", ref) for g in ("main", "capacity", "encoder")])
+    shared = read_csv("Results/results.csv", ref)
     b0 = shared.loc[shared["model"] == "TF-IDF + LinearSVC (current split)", "f1_macro"].item()
     alpha_sweep(cv, OUT / "alpha_sweep.svg")
     autoencoder_scores(test, b0, OUT / "autoencoder_scores.svg")
