@@ -10,7 +10,7 @@ Reads  Autoencoder/Results/topo_baselines_cv.csv            (written by TopoBase
        Autoencoder/Results/autoencoder_{main,capacity,encoder}_test.csv   (TopoAutoencoder.py)
        Results/results.csv                                  (the TF-IDF + LinearSVC test row)
        from this folder, or from <ref>:Code/ with `git show` (e.g. origin/autoencoder)
-Writes Alexander-Silberman_Individual-Project/Individual-Final-Project-Report/figures/{alpha_sweep,autoencoder_scores}.svg
+Writes Alexander-Silberman_Individual-Project/Individual-Final-Project-Report/figures/{alpha_sweep,autoencoder_scores}.{svg,png}
 """
 from __future__ import annotations
 
@@ -69,6 +69,14 @@ def style_axis(ax) -> None:
     ax.tick_params(colors=TEXT_2, labelsize=8, length=0)
 
 
+def save(fig, path: Path) -> None:
+    '''Write the figure as SVG (for the Typst report) and as a 200-dpi PNG (for the group report's Google Doc).'''
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, bbox_inches="tight")
+    fig.savefig(path.with_suffix(".png"), bbox_inches="tight", dpi=200)
+    plt.close(fig)
+
+
 def alpha_sweep(cv: pd.DataFrame, path: Path) -> None:
     '''Cross-validated macro-F1 of TF-IDF + alpha * topology, per point cloud, against TF-IDF alone.'''
     b0 = cv.loc[cv["model"].str.startswith("B0"), "f1_macro"].item()
@@ -99,9 +107,7 @@ def alpha_sweep(cv: pd.DataFrame, path: Path) -> None:
     ax.grid(axis="y", color=GRID, lw=0.8)
     style_axis(ax)
     ax.legend(loc="lower left", frameon=False, fontsize=8.5)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, bbox_inches="tight")
-    plt.close(fig)
+    save(fig, path)
 
 
 def autoencoder_scores(test: pd.DataFrame, b0: float, path: Path) -> None:
@@ -143,9 +149,7 @@ def autoencoder_scores(test: pd.DataFrame, b0: float, path: Path) -> None:
     style_axis(ax)
     handles = [plt.Line2D([], [], color=c, marker=mk, lw=0, markersize=6, label=lab) for c, mk, lab in STYLE.values()]
     fig.legend(handles=handles, loc="upper right", ncol=3, frameon=False, fontsize=8.5, bbox_to_anchor=(0.99, 1.04))
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, bbox_inches="tight")
-    plt.close(fig)
+    save(fig, path)
 
 
 def read_csv(path: str, ref: str | None) -> pd.DataFrame:
@@ -166,7 +170,7 @@ def main() -> int:
     b0 = shared.loc[shared["model"] == "TF-IDF + LinearSVC (current split)", "f1_macro"].item()
     alpha_sweep(cv, OUT / "alpha_sweep.svg")
     autoencoder_scores(test, b0, OUT / "autoencoder_scores.svg")
-    print(f"wrote {OUT / 'alpha_sweep.svg'} and {OUT / 'autoencoder_scores.svg'}")
+    print(f"wrote {{alpha_sweep,autoencoder_scores}}.{{svg,png}} in {OUT}")
     return 0
 
 

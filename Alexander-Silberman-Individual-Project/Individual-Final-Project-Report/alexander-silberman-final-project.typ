@@ -2,6 +2,8 @@
 //   typst compile alexander-silberman-final-project.typ
 // Figures: python Alexander-Silberman_Individual-Project/Code/report_figures.py (from the repo root; it reads the
 //   copied results in ../Code/Autoencoder/Results, from the unmerged origin/autoencoder branch)
+//   python Alexander-Silberman_Individual-Project/Code/topology_example.py (the two topology figures in Methods;
+//   needs Code/Data from the group's DataPrep.py)
 
 #set document(title: "Topological features and autoencoders for medical specialty classification",
   author: "Alexander Silberman")
@@ -14,6 +16,8 @@
 #set figure(placement: auto)
 #show table: set par(justify: false)
 #show link: underline
+
+#import "figures/architecture.typ": diagram   // the autoencoder figure, also compiled on its own for the group report
 
 // Marks what still needs the author's input; remove every one before submitting.
 #let todo(body) = box(fill: rgb("#fff3cd"), inset: 4pt, radius: 2pt)[*TODO:* #body]
@@ -55,15 +59,27 @@ TF-IDF into an autoencoder.
 
 *Persistent homology.* Persistent homology comes from topological data analysis
 @edelsbrunner2002persistence @carlsson2009topology, and Zhu first used it on text, treating a document as a
-path of overlapping word windows @zhu2013persistent. For a point cloud $X$ and a scale $epsilon$, the
-Vietoris-Rips complex joins every set of points that are all within $epsilon$ of each other:
+path of overlapping word windows @zhu2013persistent. For a point cloud $X$ and a scale $r$, the
+Vietoris-Rips complex joins every set of points that are all within $r$ of each other:
 
-$ "VR"_epsilon (X) = {sigma subset.eq X : d(x_i, x_j) <= epsilon "for all" x_i, x_j in sigma}. $ <eq-rips>
+$ "VR"_r (X) = {sigma subset.eq X : d(x_i, x_j) <= r "for all" x_i, x_j in sigma}. $ <eq-rips>
 
-As $epsilon$ grows from 0, connected pieces merge and loops open and close. Each such feature is born at a
+As $r$ grows from 0, connected pieces merge and loops open and close. Each such feature is born at a
 scale $b_i$ and dies at $d_i$, and its persistence is $ell_i = d_i - b_i$. Homology dimension 0 ($H_0$)
 tracks connected pieces and dimension 1 ($H_1$) loops; the set of pairs $(b_i, d_i)$ is the persistence
-diagram, computed here with GUDHI @gudhi.
+diagram, computed here with GUDHI @gudhi. @fig-rips shows the complex for one note at three values of $r$.
+
+#figure(
+  image("figures/topology_rips.svg", width: 100%),
+  caption: [The Vietoris-Rips complex (@eq-rips) of one training note's window cloud (@sec-work), GI
+    Consultation - 1 (Gastroenterology), at three scales $r$. Each point is a 30-word window; windows within $r$
+    of each other are joined by an edge, and three mutually close windows fill a triangle. At $r = 0.70$ the
+    windows form 10 pieces. At $r = 1.06$ they form one piece around a loop (blue), born at $r = 0.78$, that runs
+    from window 9, where the history says the symptoms resolved on a gluten-free diet, through the allergies,
+    operations, social and family history, to window 22, where the review of systems returns to the diet. At
+    $r = 1.33$ the last triangle (light blue) fills it in. The layout is a 2-D projection; the edges use the
+    true distances.],
+) <fig-rips>
 
 *From diagrams to vectors.* A classifier needs vectors of one length, but each note's diagram has a different
 number of points. I used three standard vectorizations: the Betti curve, which counts the features alive at
@@ -71,12 +87,23 @@ each scale; persistence landscapes @bubenik2015landscapes, the $k$-th largest "t
 persistence image @adams2017images, a Gaussian $phi$ at each (birth, persistence) point weighted by its
 persistence, so long-lived loops count more than noise:
 
-$ beta(t) &= abs({i : b_i <= t < d_i}), \
-  lambda_k (t) &= op("kmax", limits: #true)_i max(0, min(t - b_i, d_i - t)), \
+$ beta(r) &= abs({i : b_i <= r < d_i}), \
+  lambda_k (r) &= op("kmax", limits: #true)_i max(0, min(r - b_i, d_i - r)), \
   rho(u) &= sum_i ell_i thin phi_((b_i, ell_i))(u). $ <eq-vectors>
 
 Here kmax takes the $k$-th largest value. Each diagram also gives summary statistics, among them its
-persistence entropy $E = -sum_i p_i log p_i$ with $p_i = ell_i \/ sum_j ell_j$.
+persistence entropy $E = -sum_i p_i log p_i$ with $p_i = ell_i \/ sum_j ell_j$. @fig-vectors shows the
+diagram and all three vectorizations for the note of @fig-rips.
+
+#figure(
+  image("figures/topology_vectors.svg", width: 92%),
+  caption: [The same note's persistence diagram and its vectorizations (@eq-vectors), computed with the
+    vectorizers fitted on all training notes. (a) Each $H_0$ point is two pieces merging and each $H_1$ point a
+    loop, at its birth and death. (b) Betti curves $beta(r)$ of $H_0$ and $H_1$. (c) Persistence landscapes
+    $lambda_1$ to $lambda_3$ of $H_1$; $lambda_3 approx 0$ for this note. (d) Persistence image $rho$ of $H_1$
+    on a 10 by 10 grid; the squares mark the loops. With summary statistics and note length, these make the
+    277 topology features.],
+) <fig-vectors>
 
 *Autoencoders.* An autoencoder compresses its input $x$ into a short code $z = f(x)$ and rebuilds it as
 $hat(x) = g(z)$, trained so that $hat(x)$ is close to $x$ @hinton2006reducing. A denoising autoencoder corrupts
@@ -95,41 +122,18 @@ $ cal(L) = -sum_w p_w log "softmax"(g_"text" (z))_w
 #cite(<moor2020topological>, form: "prose") add a topological loss on the code itself; I planned it as a stretch goal but
 did not reach it.
 
-= My work in detail
+= My work in detail <sec-work>
 
 The autoencoder experiment's code (`Code/Autoencoder/`) and results are on the `autoencoder` branch of the group
 repository. Following the professor's guidance, failed experiments are not merged into the group's code on
 `main`, so it stays on that branch; the data preparation and the app are on `main`. A copy of all my code is in
 `Alexander-Silberman_Individual-Project/Code`: `Autoencoder/` (the four scripts, their README and result
 tables), `Results/results.csv` (my rows of the shared results table), the first version of `App/app.py`,
-`DataPrep.py` and `report_figures.py`. The copied scripts import the group's `Evaluate.py` and
+`DataPrep.py`, and the figure scripts `report_figures.py` and `topology_example.py`. The copied scripts import the group's `Evaluate.py` and
 `Classical/ClassicalModel.py`, so they run from the group's `Code/` folder.
 
 #figure(
-  {
-    set par(justify: false)
-    let gray = luma(140)
-    let node(title, body, dashed: false, fill: none) = rect(width: 100%, inset: 5pt, radius: 3pt, fill: fill,
-      stroke: if dashed { (paint: gray, thickness: 0.6pt, dash: "dashed") } else { 0.6pt + gray })[
-      #align(center)[#text(9pt, weight: "bold")[#title] \ #text(8.5pt)[#body]]]
-    let down(label) = align(center)[#text(8pt, fill: luma(90))[$arrow.b$ #label]]
-    grid(columns: (1fr,) * 6, column-gutter: 6pt, row-gutter: 3pt, align: center + horizon,
-      grid.cell(colspan: 6, box(width: 45%, node[Medical note][median 387 words])),
-      grid.cell(colspan: 3, down[]), grid.cell(colspan: 3, down[]),
-      grid.cell(colspan: 3, node[Text input][TF-IDF, 20,000 word unigrams and bigrams]),
-      grid.cell(colspan: 3, node(dashed: true)[Topology input][point cloud, GUDHI persistence, 277 features]),
-      grid.cell(colspan: 3, down[dropout on input words]), grid.cell(colspan: 3, down[zeroed for 20% of notes]),
-      grid.cell(colspan: 3, node[Text encoder][$20000 -> 512 -> 128$]),
-      grid.cell(colspan: 3, node(dashed: true)[Topology encoder][$277 -> 64 -> 32$]),
-      grid.cell(colspan: 3, down[]), grid.cell(colspan: 3, down[]),
-      grid.cell(colspan: 6, box(width: 80%, node(fill: rgb("#e3eefb"))[Latent code $z$][32 or 64 numbers,
-        L1 penalty])),
-      grid.cell(colspan: 2, down[]), grid.cell(colspan: 2, down[]), grid.cell(colspan: 2, down[]),
-      grid.cell(colspan: 2, node[Text decoder][$z -> 512 -> 20000$, cross-entropy]),
-      grid.cell(colspan: 2, node(dashed: true)[Topology decoder][$z -> 64 -> 277$, squared error]),
-      grid.cell(colspan: 2, node[Classifier head][$z -> 21$ specialties, cross-entropy]),
-    )
-  },
+  diagram,
   caption: [The topological autoencoder. Dashed parts are left out of the text-only models. The unsupervised
     mode trains only the two decoders, the encoder-only mode only the classifier head, and the joint mode all
     three.],
@@ -316,9 +320,9 @@ Reports, Surgery), where a note's structure might matter more than its words.
 = Code from the internet
 
 The course formula is $(c - m) / (c + a) times 100$ ($c$ lines copied from the internet, $m$ of them
-modified, $a$ added). My code is 1,228 lines in 7 files: the four scripts in
+modified, $a$ added). My code is 1,466 lines in 8 files: the four scripts in
 `Code/Autoencoder/` (863 lines), the first version of `Code/App/app.py` (145), my additions to `Code/DataPrep.py`
-(46) and `report_figures.py` (174). The GUDHI calls follow its manual @gudhi and the app follows the style of the
+(46), `report_figures.py` (178) and `topology_example.py` (234). The GUDHI calls follow its manual @gudhi and the app follows the style of the
 course's demo app @jafari_nlp. Claude was used heavily in writing the code, however.
 
 According to Prof. Jafari on 2026-12-07, he will calculate this number himself.
