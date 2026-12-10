@@ -1,8 +1,8 @@
 // Individual final project report, DATS 6312 (Group 2). Compile from this folder:
 //   typst compile alexander-silberman-final-project.typ
-// Figures: python Alexander-Silberman_Individual-Project/Code/report_figures.py (from the repo root; it reads the
+// Figures: python Alexander-Silberman-Individual-Project/Code/report_figures.py (from the repo root; it reads the
 //   copied results in ../Code/Autoencoder/Results, from the unmerged origin/autoencoder branch)
-//   python Alexander-Silberman_Individual-Project/Code/topology_example.py (the two topology figures in Methods;
+//   python Alexander-Silberman-Individual-Project/Code/topology_example.py (the two topology figures in Methods;
 //   needs Code/Data from the group's DataPrep.py)
 
 #set document(title: "Topological features and autoencoders for medical specialty classification",
@@ -127,7 +127,7 @@ did not reach it.
 The autoencoder experiment's code (`Code/Autoencoder/`) and results are on the `autoencoder` branch of the group
 repository. Following the professor's guidance, failed experiments are not merged into the group's code on
 `main`, so it stays on that branch; the data preparation and the app are on `main`. A copy of all my code is in
-`Alexander-Silberman_Individual-Project/Code`: `Autoencoder/` (the four scripts, their README and result
+`Alexander-Silberman-Individual-Project/Code`: `Autoencoder/` (the four scripts, their README and result
 tables), `Results/results.csv` (my rows of the shared results table), the first version of `App/app.py`,
 `DataPrep.py`, and the figure scripts `report_figures.py` and `topology_example.py`. The copied scripts import the group's `Evaluate.py` and
 `Classical/ClassicalModel.py`, so they run from the group's `Code/` folder.
