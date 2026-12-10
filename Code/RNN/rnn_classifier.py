@@ -41,7 +41,7 @@ SAVE_RESULTS = False           #if final then make True so that addedto the SHAR
 MODELS = ['GRU', 'LSTM']      #each one gets a full training run and is compared at the end
 WEIGHT_DECAY = 1e-4
 SEEDS = [42, 43, 44, 45, 46]
-SAVE_MODELS = False            #True = also save the trained models for the Streamlit app (Code/Models/)
+SAVE_MODELS = True            #True = also save the trained models for the Streamlit app (Code/Models/)
 
 def set_seed(seed):
     random.seed(seed)
