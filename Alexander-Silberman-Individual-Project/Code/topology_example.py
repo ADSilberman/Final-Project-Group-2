@@ -1,6 +1,6 @@
 """Figures that show the topology features of one note, for the individual and the group report.
 
-    python Alexander-Silberman_Individual-Project/Code/topology_example.py     # from the repo root
+    python Alexander-Silberman-Individual-Project/Code/topology_example.py     # from the repo root
 
 Fits TopoFeatures on the window clouds of all 1,885 training notes, as TopoAutoencoder.py does (about 10 s),
 then draws one note:
@@ -8,7 +8,7 @@ then draws one note:
   topology_vectors.{svg,png}  its persistence diagram and the three vectorizations the models use:
                               Betti curves, persistence landscapes and the persistence image
 Reads  Code/Data/train.csv (written by the group's DataPrep.py)
-Writes Alexander-Silberman_Individual-Project/Individual-Final-Project-Report/figures/
+Writes Alexander-Silberman-Individual-Project/Individual-Final-Project-Report/figures/
 """
 from __future__ import annotations
 

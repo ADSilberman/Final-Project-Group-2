@@ -3,14 +3,14 @@
 The experiment failed, so it is not merged into the group's Code/ on main (the professor's wish); it is on the
 `autoencoder` branch, and this folder holds a copy of its scripts and results.
 
-    python Alexander-Silberman_Individual-Project/Code/report_figures.py          # from the repo root
-    python Alexander-Silberman_Individual-Project/Code/report_figures.py <ref>    # read Code/ on a branch or commit
+    python Alexander-Silberman-Individual-Project/Code/report_figures.py          # from the repo root
+    python Alexander-Silberman-Individual-Project/Code/report_figures.py <ref>    # read Code/ on a branch or commit
 
 Reads  Autoencoder/Results/topo_baselines_cv.csv            (written by TopoBaselines.py)
        Autoencoder/Results/autoencoder_{main,capacity,encoder}_test.csv   (TopoAutoencoder.py)
        Results/results.csv                                  (the TF-IDF + LinearSVC test row)
        from this folder, or from <ref>:Code/ with `git show` (e.g. origin/autoencoder)
-Writes Alexander-Silberman_Individual-Project/Individual-Final-Project-Report/figures/{alpha_sweep,autoencoder_scores}.{svg,png}
+Writes Alexander-Silberman-Individual-Project/Individual-Final-Project-Report/figures/{alpha_sweep,autoencoder_scores}.{svg,png}
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ import pandas as pd  # noqa: E402
 
 CODE = Path(__file__).resolve().parent
 REPO = CODE.parents[1]
-OUT = REPO / "Alexander-Silberman_Individual-Project" / "Individual-Final-Project-Report" / "figures"
+OUT = REPO / "Alexander-Silberman-Individual-Project" / "Individual-Final-Project-Report" / "figures"
 
 # Reference categorical palette (dataviz skill), the pair used in the DATS 6303 report: slot 1 and slot 2.
 # Text-only models are the comparison, so they stay grey; each input also has its own marker.
